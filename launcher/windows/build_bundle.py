@@ -11,6 +11,26 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSET_SUFFIXES = {".py", ".html", ".css", ".js", ".woff2", ".txt"}
+DOCUMENTATION = (
+    "docs/ARCHITECTURE.md",
+    "docs/CONTRIBUTING.md",
+    "docs/GRAPHICAL-SETUP.md",
+    "docs/INDEX.md",
+    "docs/MODEL-CATALOGUE.md",
+    "docs/SECURITY.md",
+    "docs/SUPPORT.md",
+    "docs/WINDOWS-VALIDATION.md",
+    "docs/WORKSPACE.md",
+    "docs/design/PHASE-3.md",
+    "docs/design/phase-3-screens.html",
+    "docs/history/DESIGN-STUDY-01.html",
+    "docs/release/READINESS.md",
+    "docs/release/WINDOWS-CHECKLIST.md",
+    "docs/validation/BENCHMARK-VARIABILITY.md",
+    "docs/validation/PHASE-4-VALIDATION.md",
+    "docs/validation/V1-VALIDATION.md",
+    "docs/validation/WORKSPACE-VALIDATION.md",
+)
 
 
 def verify_bundle(output: Path, source_names: set[str]) -> None:
@@ -30,10 +50,12 @@ def verify_bundle(output: Path, source_names: set[str]) -> None:
 def build(output: Path, go: str):
     output = output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
-    files = [ROOT / name for name in ("pyproject.toml", "README.md", "LICENSE", "launcher/windows/bootstrap.py",
-                "docs/WORKSPACE.md", "docs/GRAPHICAL-SETUP.md", "docs/WINDOWS-VALIDATION.md",
-                "docs/release/WINDOWS-CHECKLIST.md",
-                "launcher/windows/START-HERE.txt")]
+    files = [
+        ROOT / name for name in (
+            "pyproject.toml", "README.md", "LICENSE", "launcher/windows/bootstrap.py",
+            "launcher/windows/START-HERE.txt", *DOCUMENTATION,
+        )
+    ]
     files += [path for path in (ROOT / "src").rglob("*") if path.is_file() and path.suffix in ASSET_SUFFIXES
               and not path.is_symlink() and "__pycache__" not in path.parts and ".egg-info" not in str(path)]
     fingerprint = sha256()
