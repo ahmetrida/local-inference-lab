@@ -19,7 +19,8 @@
       const count = Number(preset.dataset.prompts) || 0;
       const repeats = lab.elements.repeats.valueAsNumber;
       lab.querySelector("[data-custom-field]").hidden = preset.value !== "custom";
-      const totals = { prompts: count, warmups: count, measured: count * repeats, total: count * (1 + repeats) };
+      const cold = lab.elements.cold_start.checked ? count : 0;
+      const totals = { prompts: count, warmups: count, measured: count * repeats, cold, total: count * (1 + repeats) + cold };
       for (const key of Object.keys(totals)) {
         lab.querySelector("[data-plan-" + key + "]").textContent = count && Number.isFinite(totals[key]) ? totals[key] : "—";
       }

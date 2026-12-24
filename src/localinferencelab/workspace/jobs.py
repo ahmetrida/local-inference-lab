@@ -21,6 +21,7 @@ class Jobs:
                 "model": settings["model"], "model_identity": "unavailable", "platform": "Unavailable",
                 "prompt_sha256": settings["prompt_hash"], "preset": settings["preset"],
                 "prompt_count": len(prompts), "repeats": repeats,
+                "load_policy": "unloaded_then_warmup" if settings.get("cold_start") else "warmup_and_repeat",
                 "limits": ["Preflight did not complete. No performance measurements are available."],
             })
             stop = Event()

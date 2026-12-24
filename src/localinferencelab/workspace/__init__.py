@@ -22,7 +22,7 @@ from ..history import History
 from ..metrics import summarize
 from ..preflight import MAX_PROMPT_FILE_BYTES, check_export_space, parse_prompt_input
 from ..presets import PRESETS
-from ..reports import FORMATS, write_report
+from ..reports import FORMATS, shareable_report, write_report
 from .downloads import Downloads
 from .jobs import Jobs
 
@@ -34,7 +34,7 @@ RUN_ID = re.compile(r"[0-9a-f]{32}")
 def _prompt_metrics(samples: list[dict]) -> list[dict]:
     values = defaultdict(list)
     for sample in samples:
-        if not sample["warmup"] and sample.get("status", "complete") == "complete" and sample.get("elapsed_ns") is not None:
+        if not sample["warmup"] and sample.get("status", "complete") == "complete" and not sample.get("cold_start") and sample.get("elapsed_ns") is not None:
             values[sample["prompt_index"]].append(sample["elapsed_ns"] / 1e9)
     return [
         {"label": f"Prompt {index + 1}", "min": min(times), "max": max(times), "median": median(times), "count": len(times)}
@@ -76,7 +76,8 @@ def _settings() -> dict:
     return {
         "model": model, "prompts": prompts, "prompt_hash": digest, "repeats": repeats,
         "output_tokens": output_tokens, "temperature": temperature, "seed": seed,
-        "context_length": context_length, "preset": preset_id,
+        "context_length": context_length, "preset": preset_id, "observe_runtime": form.get("observe_runtime") == "yes",
+        "cold_start": form.get("cold_start") == "yes",
     }
 
 
@@ -225,7 +226,7 @@ def create_app(database: Path, port: int = 8765) -> Flask:
             if jobs.current():
                 raise ValueError("A workspace run is already active.")
             settings = _settings()
-            check_export_space(database, len(settings["prompts"]) * (settings["repeats"] + 1), include_output=False)
+            check_export_space(database, len(settings["prompts"]) * (settings["repeats"] + 1 + settings["cold_start"]), include_output=False)
             with task_lock:
                 if downloads.current():
                     raise ValueError("Wait for the model download to finish before benchmarking.")
@@ -273,7 +274,9 @@ def create_app(database: Path, port: int = 8765) -> Flask:
         report = summarize(saved_run(run_id))
         groups = _prompt_metrics(report["samples"])
         scale = max(1.0, max((group["max"] for group in groups), default=0))
-        return page("result", report=report, groups=groups, scale=scale)
+        preset = PRESETS.get(report.get("preset"))
+        return page("result", report=report, groups=groups, scale=scale,
+                    workload=preset.label if preset else "Custom Workload")
 
     @app.get("/history/<run_id>/export/<kind>")
     def export(run_id, kind):
@@ -281,7 +284,7 @@ def create_app(database: Path, port: int = 8765) -> Flask:
             abort(404)
         report = summarize(saved_run(run_id))
         stream = StringIO(newline="")
-        write_report(report, stream, kind)
+        write_report(shareable_report(report), stream, kind)
         types = {"json": "application/json", "csv": "text/csv", "html": "text/html"}
         return Response(stream.getvalue(), mimetype=types[kind],
                         headers={"Content-Disposition": f'attachment; filename="lilab-{run_id}.{kind}"'})

@@ -18,10 +18,10 @@
     <label class="field"><b>Measured Repeats</b><input name="repeats" type="number" value="3" min="1" max="20"></label>
     <label class="field"><b>Seed</b><input name="seed" type="number" value="0" min="-1" max="2147483647"></label>
     <label class="field"><b>Temperature</b><input name="temperature" type="number" value="0" min="0" max="2" step="any"></label>
-  </div></details>
+  </div><label class="field"><span><input class="check" type="checkbox" name="observe_runtime" value="yes"> Observe Ollama allocations after the trials</span></label><label class="field"><span><input class="check" type="checkbox" name="cold_start" value="yes"> Add one unloaded-model trial per prompt</span></label></details>
   </section>
   <section class="panel plan"><div class="cell-main"><span class="iconbox">{{ icon('lab') }}</span><div><h2>Experiment Plan</h2><p class="small soft">Trials run one at a time.</p></div></div>
-    <dl class="tabular"><div><dt>Prompts</dt><dd data-plan-prompts>3</dd></div><div><dt>Warm-ups</dt><dd data-plan-warmups>3</dd></div><div><dt>Measured Trials</dt><dd data-plan-measured>9</dd></div><div><dt>Total Trials</dt><dd data-plan-total>12</dd></div></dl>
+    <dl class="tabular"><div><dt>Prompts</dt><dd data-plan-prompts>3</dd></div><div><dt>Warm-ups</dt><dd data-plan-warmups>3</dd></div><div><dt>Measured Trials</dt><dd data-plan-measured>9</dd></div><div><dt>Unloaded Trials</dt><dd data-plan-cold>0</dd></div><div><dt>Total Trials</dt><dd data-plan-total>12</dd></div></dl>
     <button type="submit" class="btn primary"{% if not installed or active_job or active_download %} disabled{% endif %}>{{ icon('play') }}Run Benchmark</button>
     {% if active_download %}<p class="micro"><a href="{{ url_for('download_page', key=active_download) }}">Open the active download</a></p>{% endif %}
     {% if active_job %}<p class="micro"><a href="{{ url_for('job', key=active_job) }}">Open the active run</a></p>{% endif %}

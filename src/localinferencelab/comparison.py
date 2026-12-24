@@ -19,7 +19,7 @@ PRESENTATION_FIELDS = (
 def _successful(report: dict) -> dict[int, dict[int, dict]]:
     prompts: dict[int, dict[int, dict]] = {}
     for sample in report["samples"]:
-        if not sample["warmup"] and sample.get("status", "complete") == "complete":
+        if not sample["warmup"] and not sample.get("cold_start") and sample.get("status", "complete") == "complete":
             prompts.setdefault(sample["prompt_index"], {})[sample["repeat"]] = sample
     return prompts
 
@@ -56,6 +56,8 @@ def _metric(field: str, unit: str, left: dict, right: dict, blockade: str | None
         differences = median(second[field] - first[field] for first, second in pairs)
     return {
         "unit": unit, "left": _summary(left_values), "right": _summary(right_values),
+        "paired_left": _summary([first[field] for first, _ in pairs]),
+        "paired_right": _summary([second[field] for _, second in pairs]),
         "paired_measurements": len(pairs), "median_paired_delta_right_minus_left": differences,
         "delta_unavailable_reason": reason,
     }
@@ -83,6 +85,17 @@ def compare_runs(left: dict, right: dict) -> dict:
         blockers.append("Recorded runtime, hardware or generation settings differ")
     if any(side.get(field) is None for side in (left, right) for field in CONDITIONS):
         blockers.append("Required run conditions are unavailable")
+    observations = [side.get("runtime_observation") or {} for side in (left, right)]
+    for field in ("context_length", "vram_reported"):
+        first, second = (item.get(field) for item in observations)
+        if first is not None and second is not None and first != second:
+            differences.append({"field": "observed_" + field, "left": first, "right": second})
+            blockers.append("Reported runtime " + field.replace("_", " ") + " differs")
+    first_policy = left.get("load_policy", "warmup_and_repeat")
+    second_policy = right.get("load_policy", "warmup_and_repeat")
+    if first_policy != second_policy:
+        differences.append({"field": "load_policy", "left": first_policy, "right": second_policy})
+        blockers.append("Model load policies differ")
     if any(side.get("model_identity") != "matched_at_start_and_end" for side in (left, right)):
         blockers.append("Model identity was not matched at both checks")
     if any(side.get("status") != "complete" for side in (left, right)):
@@ -111,6 +124,7 @@ def compare_runs(left: dict, right: dict) -> dict:
         "prompts": groups,
         "limits": [
             "Deltas are descriptive medians of paired differences. They are not significance estimates.",
+            "Paired medians use the same usable repeats as the delta. All-trial medians may use different repeats.",
             "Recorded host fields do not establish identical GPU placement, cache, load, or thermal conditions.",
             "First-output observations are stream frames. They are not verified token boundaries.",
         ],

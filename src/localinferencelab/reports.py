@@ -8,6 +8,8 @@ import tempfile
 from pathlib import Path
 from typing import TextIO
 
+from .catalogue import MODELS
+from .presets import PRESETS
 from .preflight import check_output_path
 
 FORMATS = frozenset({"json", "csv", "html"})
@@ -17,6 +19,21 @@ CSV_FIELDS = (
     "status", "error", "first_output_ns", "first_output_kind", "first_answer_ns",
     "prompt_tokens_per_second", "generation_tokens_per_second",
 )
+SHARED_REPORT_FIELDS = (
+    "schema_version", "application_version", "protocol_version", "engine", "engine_version",
+    "model", "model_digest", "model_identity", "quantization", "platform", "preset",
+    "evaluation", "load_policy", "prompt_sha256", "prompt_count", "repeats", "output_token_limit",
+    "request_timeout_seconds", "run_timeout_seconds", "limits", "run_id", "status", "error",
+    "includes_output_text", "verified_unloaded_trials", "unloaded_median_elapsed_seconds",
+    "median_elapsed_seconds", "elapsed_range_seconds", "elapsed_iqr_seconds",
+    "successful_measured_trials", "failed_trials",
+)
+SHARED_TRIAL_FIELDS = (*CSV_FIELDS, "exact_result", "cold_start")
+SHARED_DETAILS = {
+    "generation_options": ("temperature", "seed", "num_predict", "num_ctx"),
+    "runtime_observation": ("source", "context_length", "vram_reported"),
+    "evaluation_summary": ("correct", "scored", "planned", "truncated", "no_answer"),
+}
 HTML_COLUMNS = (
     ("prompt_index", "Prompt"), ("repeat", "Repeat"), ("warmup", "Warm-Up"),
     ("elapsed_ns", "Elapsed (ns)"), ("prompt_tokens", "Input Tokens"),
@@ -37,11 +54,68 @@ def _csv_cell(value: object) -> object:
     return value
 
 
+def shareable_report(report: dict) -> dict:
+    """Strip machine identifiers and custom workload fingerprints from export copies."""
+    public = {key: report[key] for key in SHARED_REPORT_FIELDS if key in report}
+    for key, fields in SHARED_DETAILS.items():
+        if key in report:
+            data = report[key]
+            public[key] = None if data is None else {field: data[field] for field in fields if field in data}
+    platform = str(public.get("platform") or "").split("-", 1)[0].casefold()
+    public["platform"] = {"linux": "Linux", "windows": "Windows", "macos": "macOS", "darwin": "macOS"}.get(platform)
+    model = MODELS.get(public.get("model"))
+    digest = str(public.get("model_digest") or "").removeprefix("sha256:").lower()
+    if model is None or digest != model.manifest or public.get("model_identity") == "changed":
+        public["model"] = "Custom local model"
+        public.pop("model_digest", None)
+    preset = PRESETS.get(public.get("preset"))
+    if preset is None or public.get("prompt_sha256") != preset.workload()[1]:
+        public.pop("prompt_sha256", None)
+    if public.get("error"):
+        public["error"] = "See local history for the failure details."
+    include_answers = public.get("includes_output_text") is True
+    fields = (*SHARED_TRIAL_FIELDS, "response") if include_answers else SHARED_TRIAL_FIELDS
+    public["samples"] = []
+    for sample in report["samples"]:
+        row = {key: sample[key] for key in fields if key in sample}
+        if row.get("error"):
+            row["error"] = "See local history for the trial error."
+        if row.get("done_reason") not in (None, "stop", "length", "load", "unload"):
+            row["done_reason"] = "other"
+        public["samples"].append(row)
+    public["export_privacy"] = "contains_opted_in_answer_text" if include_answers else "hardware_and_prompt_details_redacted"
+    return public
+
+
+def shareable_comparison(comparison: dict) -> dict:
+    sides = {}
+    for side in ("left", "right"):
+        public = shareable_report({**comparison[side], "samples": []})
+        sides[side] = {key: value for key, value in public.items() if key not in {"samples", "export_privacy"}}
+    private_fields = {"hardware", "platform", "model", "model_digest", "prompt_sha256"}
+    differences = []
+    for item in comparison["condition_differences"]:
+        field = item["field"]
+        if field in private_fields:
+            differences.append({"field": field, "left": sides["left"].get(field),
+                                "right": sides["right"].get(field), "details_redacted": True})
+        elif field == "generation_options":
+            differences.append({"field": field, "left": sides["left"].get(field),
+                                "right": sides["right"].get(field)})
+        elif field in SHARED_REPORT_FIELDS or field in {"observed_context_length", "observed_vram_reported"}:
+            differences.append({key: item[key] for key in ("field", "left", "right")})
+    public = {key: comparison[key] for key in ("delta_blockers", "prompts", "limits") if key in comparison}
+    return {**public, **sides, "condition_differences": differences}
+
+
 def _write_csv(report: dict, file: TextIO) -> None:
-    writer = csv.DictWriter(file, fieldnames=CSV_FIELDS)
+    fields = (*CSV_FIELDS, "exact_result", "cold_start", "model", "preset", "engine_version", "run_status")
+    writer = csv.DictWriter(file, fieldnames=fields)
     writer.writeheader()
     for sample in report["samples"]:
-        writer.writerow({field: _csv_cell(sample.get(field)) for field in CSV_FIELDS})
+        row = {**sample, "model": report.get("model"), "preset": report.get("preset"),
+               "engine_version": report.get("engine_version"), "run_status": report.get("status")}
+        writer.writerow({field: _csv_cell(row.get(field)) for field in fields})
 
 
 def _display(value: object) -> str:
@@ -71,7 +145,19 @@ def _write_html(report: dict, file: TextIO) -> None:
         "Requested Settings": report.get("generation_options"),
         "Successful Measured Trials": report.get("successful_measured_trials"),
         "Failed Trials": report.get("failed_trials"),
+        "Load Policy": report.get("load_policy"),
+        "Verified Unloaded Trials": report.get("verified_unloaded_trials"),
+        "Unloaded Median (s)": report.get("unloaded_median_elapsed_seconds"),
     }
+    evaluation = report.get("evaluation_summary")
+    if evaluation is not None:
+        conditions["Exact Answers"] = (
+            f"{evaluation['correct']} correct of {evaluation['scored']} scored "
+            f"({evaluation['planned']} planned)"
+        )
+    observation = report.get("runtime_observation")
+    if observation:
+        conditions["Reported Context After Trials"] = observation.get("context_length")
     details = "".join(f"<dt>{key}</dt><dd>{_display(value)}</dd>" for key, value in conditions.items())
     error = f"<p>{_display(report['error'])}</p>" if report.get("error") else ""
     file.write(f"""<!doctype html>
