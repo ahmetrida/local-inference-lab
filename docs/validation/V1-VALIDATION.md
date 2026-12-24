@@ -2,7 +2,7 @@
 
 ## Automated Tests
 
-The Phase 5 local suite passed 47 tests. Regression cases cover cancellation and recovery, reviewed downloads, cold-trial enrolment, exact-answer rules, matching repeat indices, runtime observation, and export redaction. The hosted matrix exercises the fixture suite separately from real inference. The Windows launcher job checks the executable and installs from the extracted bundle.
+The local suite passed 47 tests on the build used for this run. Regression cases covered cancellation and recovery, reviewed downloads, unloaded-model trials, exact-answer scoring, paired comparisons, runtime observations, and export redaction. Hosted CI runs fixtures on Windows, Linux, and macOS. Its Windows launcher job also checks the executable and installs the extracted app.
 
 ## Live Linux Browser Run
 
@@ -17,6 +17,6 @@ The [Release Candidate Readiness Record](../release/READINESS.md) adds an isolat
 - A clean-profile Windows launcher walkthrough with first-time users, including graphical setup and recovery.
 - Physical Windows GPU inference with observed placement and private reproducibility notes.
 - A disconnected-network run after setup, including local model execution, history, and export.
-- Screen-reader, zoom, and usability validation on the reference platform.
+- Screen-reader, zoom, and usability validation on Windows.
 
 See [Support](../SUPPORT.md) and the [Windows V1 Checklist](../release/WINDOWS-CHECKLIST.md). Publish anonymised evidence and keep device details, raw exports, and logs in private storage.

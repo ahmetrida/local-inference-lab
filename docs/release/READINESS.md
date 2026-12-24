@@ -1,15 +1,16 @@
 # V1 Release Candidate Readiness
 
-The V1 candidate is ready for physical Windows validation. Estimated V1 completion is 90%. The estimate does not waive any release gate.
+The V1 candidate is available for testing. Physical Windows validation is pending.
 
 ## Passed Checks
 
-- Phase 5 passed 49 local tests and all eight GitHub checks before PR #5 merged. Hosted CI exercised fixture tests on Windows, Linux and macOS. The Windows job ran the native launcher self-test and installed the extracted app.
+- The candidate passed 49 local tests. Hosted CI ran fixture tests on Windows, Linux, and macOS. The Windows job ran the native launcher self-test and installed the extracted app.
 - Real Ollama 0.40.25 ran on a Linux CPU with loopback as its only network interface. Chromium completed Exact Check V1 and saved three unloaded trials, three warm-ups and three scored repeats. The keyboard skip link and 320 px dark layout passed. No external browser requests were observed.
 - The CLI reopened a legacy run and a new run from SQLite. JSON kept schema version 1. CSV retained the existing column order and nanosecond values. Standalone HTML contained run conditions and a restrictive content policy. Default exports omitted host details and answer text.
 - Offline CLI comparison used two real models and three measured repeats per prompt. Matching first-answer timings paired. Changing the requested context suppressed elapsed-time deltas. Output token counts and stop reasons still constrain elapsed-time comparisons.
 - The Windows ZIP passed file inventory, integrity and native x64 executable checks. The extracted app installed in a fresh Linux Python environment with its templates, scripts and fonts intact. Hosted Windows installation and the physical first-run walkthrough are separate checks.
-- The tested Python dependencies passed `pip check`. The advisory scan found no known vulnerabilities in those versions. Export fixtures cover private model names and digests, unknown fields, CSV formula neutralisation and escaped HTML.
+- The tested Python dependencies passed `pip check`. The advisory scan found no known vulnerabilities in those versions. Export fixtures cover private model identities, unknown fields, CSV formula neutralisation, and escaped HTML.
+- Chromium checked eight views in both themes at a 640 CSS-pixel viewport, equivalent in width to a 1,280-pixel window at 200% zoom. Keyboard focus, skip links, and keyboard access to the comparison table passed. Windows zoom and Narrator checks remain open.
 
 ## Remaining Release Gates
 

@@ -2,14 +2,17 @@
 
 ## Windows x64 Launcher
 
-1. Download the `lilab-windows-x64` ZIP from the passing Windows launcher workflow or the review bundle. Extract the whole ZIP into a local folder.
+1. Download the `lilab-windows-x64` ZIP from a passing Windows launcher workflow. Extract the whole ZIP into a local folder.
 2. Double-click **Launch LocalInferenceLab.exe**. If Python is missing, the launcher can open the official installer page. Install Python 3.11 or newer with Tcl/Tk, then reopen the launcher.
 3. Confirm app dependency installation on first launch. This installs into the current Windows account and requires internet access. The launcher opens the browser when the local service answers its health check.
 4. Open **Guided Setup**. If Ollama is missing, use **Get Ollama**, finish its graphical installer, and start Ollama from Windows. Return to LILab and select **Check Again**.
 5. Open **Model Finder**, choose a purpose, and confirm a model download. When Ollama confirms the reviewed digest, select **Run Quick Check**. Results stay in **History**.
-6. After setup and model installation, disconnect external networking and reopen LILab. Run an installed model, compare or reopen results, and export. No downloaded fonts or catalogue requests are required for those actions.
 
 The bundle contains the native launcher and app source. It does not contain Python, Ollama, or model weights. The launcher is unsigned during development. Use the bundle from the project or the checked build. Follow Windows and organisation policy if Windows blocks an unsigned executable.
+
+## Offline Use
+
+Before going offline, install a model, disable [Ollama Cloud Features](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features), and restart Ollama. With the local service running, the launcher can run installed models, reopen history, compare results, and export reports. The workspace serves its fonts locally.
 
 ## Startup, Shutdown, Recovery
 

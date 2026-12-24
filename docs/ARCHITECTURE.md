@@ -21,13 +21,13 @@ A monotonic client clock measures from the start of each request to frame observ
 
 The median and range use successful measured trials. IQR appears with at least five successful measured samples. Warm-ups and failed trials remain visible. The runner stops on the first failed trial or cancellation. Timeout and cancellation can leave the daemon doing work briefly. Unloaded-model trials are optional and summarised separately. LILab asks Ollama to unload, verifies that the model is absent, then starts the timed request. The operating system file cache is uncontrolled. The optional after-trial snapshot reports context and allocation when Ollama provides them. It does not establish placement for every trial. A digest mismatch at the final check invalidates the aggregate. Matching start and end digests do not prove immutability between checks.
 
-Existing `models` and `run --prompts` syntax works. JSON report schema version 1 gains optional fields. Read missing Phase 1 fields as unavailable. CSV appends columns after the original columns. No importer is needed for the Phase 1 prototype because it never wrote a SQLite database.
+JSON reports use schema version 1. Readers should treat missing optional fields as unavailable. CSV keeps the original columns in order and appends newer fields.
 
 ## Jobs and History
 
 SQLite stores run metadata and each completed or failed trial in short transactions. A heartbeat renews the active lease while requests run. On history activity, a lease older than 45 seconds is marked Interrupted. Existing trials remain visible. The one-job guard applies to users of the same database. Separate databases and apps can still contend for Ollama. The timeout bounds client waiting, not daemon compute.
 
-History never stores raw prompts or generated text in this phase. Output opt-in applies to the immediate JSON export only.
+History omits raw prompts and generated text. Output opt-in applies to the immediate JSON export.
 
 ## Comparison and Discovery
 

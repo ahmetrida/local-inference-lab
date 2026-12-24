@@ -1,17 +1,17 @@
 # Browser Design Record
 
-The Petrol Teal design was adopted in PR #1. This page documents the design system and its workflow.
+The browser workspace uses the Petrol Teal design system.
 
 [Design Study](phase-3-screens.html) · [Design Tokens](../../src/localinferencelab/workspace/static/tokens.css) · [Component Styles](../../src/localinferencelab/workspace/static/screens.css) · [Early Design Study](../history/DESIGN-STUDY-01.html)
 
-The review contains Overview, Model Finder, Benchmark Lab and Run Detail in light and dark themes. The prior high-fidelity version remains in Git at `0ae6ef1`. It is a standalone design study with local font assets. It does not execute jobs, connect to Ollama, or store data. Run Detail uses sanitised observations from the [Linux CPU run](../validation/BENCHMARK-VARIABILITY.md). Recommendations and setup readiness are labelled examples.
+The standalone design study shows Overview, Model Finder, Benchmark Lab, and Run Detail in both themes. It uses bundled fonts and sample states. Run Detail uses sanitised observations from the [Linux CPU Run](../validation/BENCHMARK-VARIABILITY.md).
 
 ## Interface Decisions
 
-- Use the shared navigation and user flows. Use a 220 px desktop rail, a title bar with breadcrumbs and theme controls, and a calm main workspace. Open Run Detail from a recent or completed run.
+- A 220 px desktop rail holds shared navigation. The title bar contains breadcrumbs and theme controls. Run Detail opens from recent or completed runs.
 - Overview opens with task selection and recent work. Finder uses purpose controls, fit evidence, and one next action for each recommendation. Lab pairs configuration with a legible trial plan. Run Detail gives measured metrics room, then reveals the raw evidence and conditions.
-- Prefer grouped rows, restrained borders, and a small set of icon treatments. Keep actions labelled. Use consistent dark and light spacing and scale.
-- Put per-prompt distributions ahead of leaderboard-style summaries. A shared baseline shows observed range and median. An equivalent data table and the individual trials remain available. Unknown causes and unavailable metrics are disclosed.
+- Both themes use grouped rows, labelled actions, and the same spacing and type scale.
+- Per-prompt charts show observed range and median on a shared baseline. Data tables and individual trials provide the underlying values. Missing results are labelled.
 
 ## Flow Map
 
@@ -19,15 +19,13 @@ The review contains Overview, Model Finder, Benchmark Lab and Run Detail in ligh
 | --- | --- | --- |
 | Overview | Continue setup, open Finder, or reopen a result. | Runtime and system readiness. |
 | Setup | Verify Ollama, then choose a purpose in Finder. | Missing dependency, stopped service and retry. |
-| Model Finder | Choose a purpose, inspect fit and open Lab. | Evidence, uncertainty, and later download states. |
+| Model Finder | Choose a purpose, inspect fit and open Lab. | Fit evidence, uncertainty, and download progress. |
 | Benchmark Lab | Select model and workload, then run. | Advanced settings and an explicit trial count. |
 | Active Run | See completed trials and cancel if needed. | Interrupted or failed trials remain in History. |
 | Run Detail | Interpret results, compare or export. | Raw rows, requested settings, provenance and limits. |
 | Compare | Bring two runs together by prompt and repeat. | Show why metrics or deltas are unavailable. |
 | History | Reopen or compare a saved run. | Filters, empty state, and confirmed deletion. |
 | Settings | Set theme and review privacy. | Local runtime diagnostics and redaction. |
-
-The study focuses on Overview, Model Finder, Benchmark Lab, and Run Detail. The app extends the same system to setup, active runs, comparison, history, and settings.
 
 ## Tokens and Components
 
@@ -39,9 +37,9 @@ Keep a visible focus indicator, labelled controls and regions, accessible chart 
 
 ## Implemented Workspace
 
-The loopback browser workspace shares the runner, lease, history, comparison service and reports. [Run the Workspace](../WORKSPACE.md). Phase 4 extends the same Model Finder with [catalogue recommendations](../MODEL-CATALOGUE.md) and a [Windows launcher](../GRAPHICAL-SETUP.md). Windows GPU and offline validation remain separate release gates.
+The [Browser Workspace](../WORKSPACE.md) shares the runner, lease, history, comparison service, and reports with the CLI. Finder uses a [Bundled Catalogue](../MODEL-CATALOGUE.md). The [Windows Launcher](../GRAPHICAL-SETUP.md) opens the workspace on loopback.
 
-## Review Validation
+## Design Study Checks
 
 Chromium rendered all four screens in both themes at 1440 × 940. Its platform font inspection confirmed that the headings use the bundled Instrument Serif and that selected navigation and metrics use the bundled Manrope. Browser checks exercised theme switching, result tabs by keyboard, purpose and repeat controls, and 360 px layouts. The preview requested only its bundled assets. These checks validate the design study. Full accessibility and live-runtime validation belong to the implemented app.
 
