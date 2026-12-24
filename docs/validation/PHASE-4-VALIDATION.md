@@ -14,4 +14,4 @@ A second real pull reached observed layer progress. The browser requested cancel
 
 The checked bundle contained an x64 Windows GUI executable, app source and setup instructions. It excluded model weights, databases and private keys. The hosted Windows launcher job checks the native entry point and Win32 dependencies separately.
 
-A clean-profile first launch, physical Windows RTX inference, and an end-to-end run with external networking disconnected remain release checks. Follow [Graphical Setup](../GRAPHICAL-SETUP.md) and [Windows Validation](../WINDOWS-VALIDATION.md). The Linux checks used a real daemon but did not disconnect the host's network.
+A clean-profile first launch, physical Windows GPU inference, and an end-to-end run with external networking disconnected remain release checks. Follow [Graphical Setup](../GRAPHICAL-SETUP.md) and [Windows Validation](../WINDOWS-VALIDATION.md). The Linux checks used a real daemon but did not disconnect the host's network.

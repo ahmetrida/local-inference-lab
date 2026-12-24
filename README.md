@@ -14,7 +14,7 @@ Run controlled Ollama experiments, reopen local history, and export reports.
 
 LocalInferenceLab runs installed Ollama models against a JSON prompt set. Each prompt gets one warm-up run and measured repeats. Reports contain client-observed elapsed time, Ollama token counts and phase durations, and a measured-run median. Export JSON, CSV, or standalone HTML.
 
-The MVP runs locally. It needs no paid API or cloud service. Ollama and an installed model are required.
+Benchmarking runs locally and needs no paid API or cloud service. Ollama and an installed model are required.
 
 ## Quick Start
 
@@ -64,7 +64,7 @@ Override preset settings with `--repeats`, `--output-tokens`, `--temperature`, `
 
 The CLI connects directly to Ollama on `127.0.0.1` and filters models marked as remote. It treats model output as data. Input, requests, and retention have limits. Reports omit prompt and generated text by default. Review metadata before sharing. Exports may include system details and a prompt fingerprint.
 
-See [Security and Privacy](docs/SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Model Catalogue Policy](docs/MODEL-CATALOGUE.md), [Graphical Setup Plan](docs/GRAPHICAL-SETUP.md), and [Windows Validation](docs/WINDOWS-VALIDATION.md).
+See [Security and Privacy](docs/SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Model Catalogue Policy](docs/MODEL-CATALOGUE.md), [Graphical Setup](docs/GRAPHICAL-SETUP.md), and [Windows Validation](docs/WINDOWS-VALIDATION.md).
 
 ## Development
 

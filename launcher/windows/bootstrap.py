@@ -110,8 +110,12 @@ class Launcher:
             if self.process.poll() is None:
                 self.process.terminate()
             self.events.put(("error", "The workspace could not start. Check whether port 8765 is already in use, then retry."))
-        except (OSError, subprocess.SubprocessError):
-            self.events.put(("error", "Setup or startup failed. Check the connection for first setup, then retry."))
+        except subprocess.TimeoutExpired:
+            self.events.put(("error", "Dependency setup timed out. Check internet access and choose Open Workspace to retry. Saved runs were kept."))
+        except subprocess.SubprocessError:
+            self.events.put(("error", "Dependency setup failed. Check internet access and installation permissions, then choose Open Workspace to retry."))
+        except OSError:
+            self.events.put(("error", "Unable to start the local runtime. Extract the entire ZIP and check write access to Windows local app data."))
 
     def shutdown(self):
         info = health()

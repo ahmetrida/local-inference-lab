@@ -16,7 +16,7 @@ The shortened settings support a workflow check. Do not use these runs as perfor
 
 ## Release Gates
 
-The service was exercised on loopback with Ollama cloud inference disabled. Browser network requests remained local. The daemon was not tested with external networking disabled, and the Windows RTX hardware was not available. Follow the [Windows Validation Steps](../WINDOWS-VALIDATION.md) for both release gates.
+The service was exercised on loopback with Ollama cloud inference disabled. Browser network requests remained local. The daemon was not tested with external networking disabled, and the Windows GPU hardware was not available. Follow the [Windows Validation Steps](../WINDOWS-VALIDATION.md) for both release gates.
 
 ## Recovery Regression Coverage
 

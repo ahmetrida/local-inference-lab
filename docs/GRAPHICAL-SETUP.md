@@ -18,4 +18,4 @@ The bundle contains the native launcher and app source. It does not contain Pyth
 - Reopening recovers saved experiments through SQLite. Interrupted downloads remain visible in Finder. Ollama may retain layers for a later retry.
 - Model downloads need network access and may resume within Ollama. Cancel closes the workspace request. The UI does not claim Ollama stopped all work or deleted downloaded layers.
 
-See [Windows Validation](WINDOWS-VALIDATION.md) for the physical RTX and disconnected-network tests. The hosted launcher smoke verifies the Windows executable entry point and Win32 dependencies. It does not replace a clean-profile first-launch test.
+See [Windows Validation](WINDOWS-VALIDATION.md) for the physical GPU and disconnected-network tests. The hosted launcher smoke verifies the Windows executable entry point and Win32 dependencies. It does not replace a clean-profile first-launch test.

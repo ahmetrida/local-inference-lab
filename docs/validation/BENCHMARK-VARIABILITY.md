@@ -2,7 +2,7 @@
 
 ## Observed Linux CPU Run
 
-This was real inference against Ollama 0.40.25, with cloud inference disabled. Network isolation was not tested. The fixture suite is separate from these measurements. The cloud Linux x86-64 machine exposed three logical CPUs on an AMD EPYC 7763. Ollama reported 100% CPU placement. No Windows or RTX result has been collected.
+This was real inference against Ollama 0.40.25, with cloud inference disabled. Network isolation was not tested. The fixture suite is separate from these measurements. The cloud Linux x86-64 machine exposed three logical CPUs in a shared cloud environment. Ollama reported 100% CPU placement. No Windows or GPU result has been collected.
 
 Phase 2 source `54f864e` ran `smollm2:135m`, F16, digest `9077fe9d2ae1a4a41a868836b56b8163731a8fe16621397028c2c76f838c6907`. Quick Check V1 used one warm-up and three measured repeats per prompt, context 2048, output cap 128, temperature 0 and seed 0. Each prompt repeated in place. The model digest matched before and after. Measurements below exclude warm-ups. They contain no prompt text, answer text, local paths, or database.
 
@@ -37,7 +37,7 @@ The slowest trial finished 26.881 s after the fastest. Its reported generation p
 
 ## Release Validation Gates
 
-- **Windows GPU.** Record a real Windows 11 run on the RTX reference system. Save driver and Ollama versions, observed device placement, completion and provenance.
+- **Windows GPU.** Record a real Windows run on the GPU reference system. Save driver and Ollama versions, observed device placement, completion and provenance.
 - **Offline.** After dependencies and model weights are installed, disconnect external networking and complete the same local benchmark, history read and export. Record the method and outcome.
 - Both gates remain open. A Windows CI fixture or a CPU-only cloud run does not close either gate.
 
@@ -45,7 +45,7 @@ The slowest trial finished 26.881 s after the fastest. Its reported generation p
 
 | Limit | Current Handling | Follow-Up |
 | --- | --- | --- |
-| Windows 11, RTX 3060, network isolation | Pending. Cloud CPU and CI results are separate evidence. | Run the Windows guide and capture observed placement and no-network result. |
+| Windows, supported NVIDIA GPU, network isolation | Pending. Cloud CPU and CI results are separate evidence. | Run the Windows guide and capture observed placement and no-network result. |
 | Repeated prompt cache and device residency | Cache may be reused. Warm-up denotes trial order. Effective placement is external evidence. | Record residency, placement and cache state before claiming verified warm or cold results. |
 | First output timing | Client sees complete stream frames. Thinking and first answer can arrive separately. | Say First Output or First Answer in the UI. Keep token-level timing unavailable. |
 | Context and sampling | Requested settings are recorded. Runtime verification of effective settings is unavailable. | Surface requested versus observed values as backend data becomes available. |

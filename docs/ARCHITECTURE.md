@@ -29,6 +29,6 @@ SQLite stores run metadata and each completed or failed trial in short transacti
 
 History never stores raw prompts or generated text in this phase. Output opt-in applies to the immediate JSON export only.
 
-## Phase 3 Boundary
+## Comparison and Discovery
 
-The CLI can compare two saved runs with `history compare FIRST_ID SECOND_ID`. It aligns workloads by fingerprint and successful trials by prompt and repeat. A metric needs at least three paired values and matching applicable conditions for a descriptive delta. See [Benchmark Variability](validation/BENCHMARK-VARIABILITY.md) for limits. The [browser workspace](WORKSPACE.md) uses the approved design. Finder uses local hardware probes and a [bundled catalogue](MODEL-CATALOGUE.md). Download jobs store progress separately from benchmark history. [Graphical Setup](GRAPHICAL-SETUP.md) defines the later launcher lifecycle and frontend design approval gate.
+The CLI can compare two saved runs with `history compare FIRST_ID SECOND_ID`. It aligns workloads by fingerprint and successful trials by prompt and repeat. A metric needs at least three paired values and matching applicable conditions for a descriptive delta. See [Benchmark Variability](validation/BENCHMARK-VARIABILITY.md) for limits. The [browser workspace](WORKSPACE.md) uses the shared design system. Finder uses local hardware probes and a [bundled catalogue](MODEL-CATALOGUE.md). Download jobs store progress separately from benchmark history. [Graphical Setup](GRAPHICAL-SETUP.md) covers launcher setup, startup, and recovery.

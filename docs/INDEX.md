@@ -2,10 +2,10 @@
 
 | Record | Use |
 | --- | --- |
-| [Approved V1 Plan](plans/V1.md) | Scope, roadmap, measurement method, and approval gates. |
+| [V1 Planning Record](history/V1-ROADMAP.md) | Historical scope, roadmap, and acceptance criteria. |
 | [Architecture](ARCHITECTURE.md) | Current runner, reports, storage, and release boundaries. |
-| [Browser Workspace](WORKSPACE.md) | Start the Phase 3 app and understand what it supports. |
-| [GUI Review](design/PHASE-3.md) | Screen designs, user flows, and acceptance for Phase 3. |
+| [Browser Workspace](WORKSPACE.md) | Start the browser workspace and see what it supports. |
+| [Browser Design](design/PHASE-3.md) | Design system, layouts, and validation evidence. |
 | [Benchmark Variability](validation/BENCHMARK-VARIABILITY.md) | Sanitised Linux measurements, open limits, and follow-up. |
 | [Browser Workspace Validation](validation/WORKSPACE-VALIDATION.md) | Fixture coverage and actual Linux CPU workflow evidence. |
 | [Phase 4 Validation](validation/PHASE-4-VALIDATION.md) | Finder, real download, cancellation, and launcher evidence. |
