@@ -1,13 +1,17 @@
 """Regression cases for scoring, reported runtime conditions, and private exports."""
 
+import csv
+import json
 import unittest
+from io import StringIO
 from unittest.mock import patch
 
+from localinferencelab.catalogue import MODELS
 from localinferencelab.comparison import compare_runs
 from localinferencelab.core import run
 from localinferencelab.ollama import runtime_observation
 from localinferencelab.presets import PRESETS, exact_result
-from localinferencelab.reports import shareable_comparison, shareable_report
+from localinferencelab.reports import shareable_comparison, shareable_report, write_report
 
 
 class EvaluationTests(unittest.TestCase):
@@ -66,6 +70,51 @@ class EvaluationTests(unittest.TestCase):
 
 
 class PrivacyAndComparisonTests(unittest.TestCase):
+    def test_only_reviewed_tag_and_digest_pair_is_public(self):
+        model = MODELS["qwen2.5:0.5b"]
+        private_digest = "0" * 64
+        original = {"model": model.tag, "model_digest": private_digest, "samples": [],
+                    "future_metadata": {"path": "local fixture"}}
+        public = shareable_report(original)
+        self.assertEqual(public["model"], "Custom local model")
+        self.assertNotIn(private_digest, str(public))
+        self.assertNotIn("future_metadata", public)
+
+        reviewed = {**original, "model_digest": "sha256:" + model.manifest}
+        public = shareable_report(reviewed)
+        self.assertEqual(public["model"], model.tag)
+        self.assertEqual(public["model_digest"], reviewed["model_digest"])
+        self.assertNotIn("model_digest", shareable_report({**reviewed, "model_identity": "changed"}))
+
+        comparison = shareable_comparison({
+            "left": original, "right": reviewed,
+            "condition_differences": [{"field": "model_digest", "left": private_digest, "right": model.manifest},
+                                      {"field": "future_metadata", "left": "local fixture", "right": None}],
+        })
+        self.assertNotIn(private_digest, str(comparison))
+        self.assertNotIn("local fixture", str(comparison))
+        self.assertTrue(comparison["condition_differences"][0]["details_redacted"])
+
+    def test_legacy_record_exports_keep_units_columns_and_explicit_answer_opt_in(self):
+        report = {"schema_version": 1, "model": "legacy", "limits": [], "median_elapsed_seconds": 0.001,
+                  "samples": [{"prompt_index": 0, "repeat": 1, "warmup": False, "elapsed_ns": 1000000,
+                               "response": "opted-in answer", "future_metadata": "local fixture"}]}
+        exports = {}
+        for kind in ("json", "csv", "html"):
+            output = StringIO()
+            write_report(shareable_report(report), output, kind)
+            exports[kind] = output.getvalue()
+            self.assertNotIn("local fixture", exports[kind])
+            self.assertNotIn("opted-in answer", exports[kind])
+        self.assertEqual(json.loads(exports["json"])["schema_version"], 1)
+        columns = list(csv.reader(StringIO(exports["csv"])))
+        self.assertEqual(columns[0][:7],
+                         ["prompt_index", "repeat", "warmup", "elapsed_ns", "prompt_tokens", "output_tokens", "load_ns"])
+        self.assertEqual(columns[1][3], "1000000")
+        self.assertIn("0.001 s", exports["html"])
+        self.assertEqual(shareable_report({**report, "includes_output_text": True})["samples"][0]["response"],
+                         "opted-in answer")
+
     def test_export_omits_private_host_and_custom_workload_details(self):
         original = {
             "platform":"Linux-private-host-marker", "hardware":{"processor":"private-processor-marker"},

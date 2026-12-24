@@ -4,7 +4,6 @@ import csv
 import html
 import json
 import os
-import re
 import tempfile
 from pathlib import Path
 from typing import TextIO
@@ -20,6 +19,21 @@ CSV_FIELDS = (
     "status", "error", "first_output_ns", "first_output_kind", "first_answer_ns",
     "prompt_tokens_per_second", "generation_tokens_per_second",
 )
+SHARED_REPORT_FIELDS = (
+    "schema_version", "application_version", "protocol_version", "engine", "engine_version",
+    "model", "model_digest", "model_identity", "quantization", "platform", "preset",
+    "evaluation", "load_policy", "prompt_sha256", "prompt_count", "repeats", "output_token_limit",
+    "request_timeout_seconds", "run_timeout_seconds", "limits", "run_id", "status", "error",
+    "includes_output_text", "verified_unloaded_trials", "unloaded_median_elapsed_seconds",
+    "median_elapsed_seconds", "elapsed_range_seconds", "elapsed_iqr_seconds",
+    "successful_measured_trials", "failed_trials",
+)
+SHARED_TRIAL_FIELDS = (*CSV_FIELDS, "exact_result", "cold_start")
+SHARED_DETAILS = {
+    "generation_options": ("temperature", "seed", "num_predict", "num_ctx"),
+    "runtime_observation": ("source", "context_length", "vram_reported"),
+    "evaluation_summary": ("correct", "scored", "planned", "truncated", "no_answer"),
+}
 HTML_COLUMNS = (
     ("prompt_index", "Prompt"), ("repeat", "Repeat"), ("warmup", "Warm-Up"),
     ("elapsed_ns", "Elapsed (ns)"), ("prompt_tokens", "Input Tokens"),
@@ -42,34 +56,32 @@ def _csv_cell(value: object) -> object:
 
 def shareable_report(report: dict) -> dict:
     """Strip machine identifiers and custom workload fingerprints from export copies."""
-    public = {key: value for key, value in report.items()
-              if key not in {"hardware", "preflight_available_ram_bytes", "created_at"}}
+    public = {key: report[key] for key in SHARED_REPORT_FIELDS if key in report}
+    for key, fields in SHARED_DETAILS.items():
+        if key in report:
+            data = report[key]
+            public[key] = None if data is None else {field: data[field] for field in fields if field in data}
     platform = str(public.get("platform") or "").split("-", 1)[0].casefold()
     public["platform"] = {"linux": "Linux", "windows": "Windows", "macos": "macOS", "darwin": "macOS"}.get(platform)
-    if public.get("model") not in MODELS:
+    model = MODELS.get(public.get("model"))
+    digest = str(public.get("model_digest") or "").removeprefix("sha256:").lower()
+    if model is None or digest != model.manifest or public.get("model_identity") == "changed":
         public["model"] = "Custom local model"
-        public.pop("model_digest", None)
-    if not re.fullmatch(r"(?:sha256:)?[0-9a-f]{64}", str(public.get("model_digest") or "")):
         public.pop("model_digest", None)
     preset = PRESETS.get(public.get("preset"))
     if preset is None or public.get("prompt_sha256") != preset.workload()[1]:
         public.pop("prompt_sha256", None)
-    if public.get("runtime_observation"):
-        observation = public["runtime_observation"]
-        public["runtime_observation"] = {key: observation.get(key)
-                                         for key in ("source", "context_length", "vram_reported")}
     if public.get("error"):
         public["error"] = "See local history for the failure details."
-    include_answers = bool(public.get("includes_output_text"))
+    include_answers = public.get("includes_output_text") is True
+    fields = (*SHARED_TRIAL_FIELDS, "response") if include_answers else SHARED_TRIAL_FIELDS
     public["samples"] = []
     for sample in report["samples"]:
-        row = dict(sample)
+        row = {key: sample[key] for key in fields if key in sample}
         if row.get("error"):
             row["error"] = "See local history for the trial error."
         if row.get("done_reason") not in (None, "stop", "length", "load", "unload"):
             row["done_reason"] = "other"
-        if not include_answers:
-            row.pop("response", None)
         public["samples"].append(row)
     public["export_privacy"] = "contains_opted_in_answer_text" if include_answers else "hardware_and_prompt_details_redacted"
     return public
@@ -81,13 +93,19 @@ def shareable_comparison(comparison: dict) -> dict:
         public = shareable_report({**comparison[side], "samples": []})
         sides[side] = {key: value for key, value in public.items() if key not in {"samples", "export_privacy"}}
     private_fields = {"hardware", "platform", "model", "model_digest", "prompt_sha256"}
-    differences = [
-        item if item["field"] not in private_fields else
-        {"field": item["field"], "left": sides["left"].get(item["field"]),
-         "right": sides["right"].get(item["field"]), "details_redacted": True}
-        for item in comparison["condition_differences"]
-    ]
-    return {**comparison, **sides, "condition_differences": differences}
+    differences = []
+    for item in comparison["condition_differences"]:
+        field = item["field"]
+        if field in private_fields:
+            differences.append({"field": field, "left": sides["left"].get(field),
+                                "right": sides["right"].get(field), "details_redacted": True})
+        elif field == "generation_options":
+            differences.append({"field": field, "left": sides["left"].get(field),
+                                "right": sides["right"].get(field)})
+        elif field in SHARED_REPORT_FIELDS or field in {"observed_context_length", "observed_vram_reported"}:
+            differences.append({key: item[key] for key in ("field", "left", "right")})
+    public = {key: comparison[key] for key in ("delta_blockers", "prompts", "limits") if key in comparison}
+    return {**public, **sides, "condition_differences": differences}
 
 
 def _write_csv(report: dict, file: TextIO) -> None:

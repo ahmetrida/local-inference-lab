@@ -18,7 +18,7 @@ Prompts and responses are untrusted. They never trigger commands, plugins, downl
 
 SQLite history stores run conditions and trial metrics in the operating system app data folder by default. Use `--history-db` to choose another private location. Input files remain where selected. Raw prompts are processed in memory. Scores and timing remain in history, while generated answers do not.
 
-CLI and browser exports omit detailed host information, exact timestamps, and custom prompt fingerprints. Unknown model names and digests are treated as private. Built-in preset hashes and public model digests remain available for reproducibility. Comparison output uses the recorded conditions for decisions and removes private details from its printed result. `history show` and the browser’s local Run Detail can show private diagnostics. Keep those views on the test machine.
+CLI and browser exports omit detailed host information, exact timestamps, and custom prompt fingerprints. A model name and digest appear together only when they match a reviewed public catalogue entry. Built-in preset hashes remain available for reproducibility. Comparison output uses the recorded conditions for decisions and removes private details from its printed result. `history show` and the browser’s local Run Detail can show private diagnostics. Keep those views on the test machine.
 
 `--include-output` adds answer text to an explicitly private JSON export. Review any data before sharing. Deleting a saved run removes its records from LILab. Backups, exports, Ollama logs, and operating system caches have separate lifecycles.
 
