@@ -32,6 +32,7 @@ def build(output: Path, go: str):
     output.parent.mkdir(parents=True, exist_ok=True)
     files = [ROOT / name for name in ("pyproject.toml", "README.md", "LICENSE", "launcher/windows/bootstrap.py",
                 "docs/WORKSPACE.md", "docs/GRAPHICAL-SETUP.md", "docs/WINDOWS-VALIDATION.md",
+                "docs/release/WINDOWS-CHECKLIST.md",
                 "launcher/windows/START-HERE.txt")]
     files += [path for path in (ROOT / "src").rglob("*") if path.is_file() and path.suffix in ASSET_SUFFIXES
               and not path.is_symlink() and "__pycache__" not in path.parts and ".egg-info" not in str(path)]

@@ -18,6 +18,8 @@ Benchmarking runs locally and needs no paid API or cloud service. Ollama and an 
 
 ## Quick Start
 
+On Windows x64, see [Graphical Setup](docs/GRAPHICAL-SETUP.md) to start with the launcher and choose a model in the browser.
+
 Install [Ollama](https://ollama.com/download) and download a model that fits available memory. For offline inference, [disable Ollama cloud features](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features) and restart it. Then install this project:
 
 ```sh
@@ -67,7 +69,7 @@ Override preset settings with `--repeats`, `--output-tokens`, `--temperature`, `
 
 The CLI connects directly to Ollama on `127.0.0.1` and filters models marked as remote. It treats model output as data. Input, requests, and retention have limits. Exports omit detailed host information and custom prompt fingerprints. Answer text is excluded unless explicitly requested for a private JSON report. Review reports before sharing.
 
-See [Security and Privacy](docs/SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Model Catalogue Policy](docs/MODEL-CATALOGUE.md), [Graphical Setup](docs/GRAPHICAL-SETUP.md), and [Windows Validation](docs/WINDOWS-VALIDATION.md).
+See [Security and Privacy](docs/SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Model Catalogue Policy](docs/MODEL-CATALOGUE.md), and the [Windows V1 Checklist](docs/release/WINDOWS-CHECKLIST.md).
 
 ## Development
 

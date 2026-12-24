@@ -1,6 +1,6 @@
-# Windows Phase 2 Validation
+# Windows CLI Diagnostics
 
-Reference system: a Windows x64 test system with a supported NVIDIA GPU. These are manual acceptance steps. Fixture tests do not verify the GPU, hardware performance, or the Windows runtime.
+Use the [Windows V1 Checklist](release/WINDOWS-CHECKLIST.md) for graphical setup and release validation. These optional CLI checks capture more detail on a Windows x64 computer with an Ollama-supported NVIDIA GPU. Keep exact device and driver details in private lab notes.
 
 ## Setup
 
@@ -39,7 +39,7 @@ ollama ps
 & $lab --history-db $db history export $run.run_id --output (Join-Path $validation "reopened.html")
 ```
 
-Expect twelve trial rows and nine measured successes. Confirm the Windows platform, Ollama version, digest, exact preset and requested context. Where first output and answer timing are present, check that the values are nonnegative and no later than elapsed time. Open the exported HTML offline. Use the `PROCESSOR` column of `ollama ps` as observed placement evidence. Keep driver, hardware, and other identifying details in private lab notes. Publish only pass/fail results and anonymised conditions. Phase 2 does not record device placement in a run.
+Expect twelve trial rows and nine measured successes. Confirm the Windows platform, Ollama version, digest, exact preset and requested context. Where first output and answer timing are present, check that the values are nonnegative and no later than elapsed time. Open the exported HTML offline. Use the `PROCESSOR` column of `ollama ps` as observed placement evidence while the model is active. The run itself does not record continuous device placement. Publish only pass/fail results and anonymised conditions.
 
 ## Cancellation and Recovery
 
@@ -74,14 +74,6 @@ Start-Sleep -Seconds 46
 ```
 
 Expect `interrupted` with any previously committed trials. Start another Quick Check to confirm the lease is free. Record observed statuses, hardware, and Git commit.
-
-## Terminal-Free Phase 4 Release Check
-
-1. In a clean Windows x64 user profile, use the [Windows Launcher](GRAPHICAL-SETUP.md). Install missing dependencies graphically. Verify setup can detect CPU, system memory and the NVIDIA VRAM reading where available.
-2. Pick a catalogue model, observe a real download, then run Quick Check from Finder. In the separate terminal validation above, record driver and observed GPU placement. A reported GPU sensor alone does not establish GPU inference.
-3. Start another download and cancel while it is active. Check that the browser shows Stop Requested or Stopped Waiting and explains Ollama's remaining work or retained layers. Reload Finder to see the saved outcome.
-4. Finish setup, close the app, disable Wi-Fi and Ethernet, and double-click the launcher again. Open an installed model, benchmark, reopen history and export. Record the actual networking conditions. The launcher executable smoke on hosted Windows does not satisfy the GPU or disconnected-network release checks.
-
 
 ## Reproducibility Checks
 

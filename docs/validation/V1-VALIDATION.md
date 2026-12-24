@@ -10,6 +10,8 @@ A Chromium session used the loopback workspace and a local Ollama daemon on an a
 
 The browser exported JSON without machine details or answer text. The keyboard skip link reached the main content, and the result page fit a 320 px viewport in dark mode. The browser contacted only the local workspace. The host network was not disconnected.
 
+The [Release Candidate Readiness Record](../release/READINESS.md) adds an isolated Linux test with loopback as its only network interface, alongside export compatibility and comparison checks.
+
 ## Remaining Release Checks
 
 - A clean-profile Windows launcher walkthrough with first-time users, including graphical setup and recovery.
@@ -17,4 +19,4 @@ The browser exported JSON without machine details or answer text. The keyboard s
 - A disconnected-network run after setup, including local model execution, history, and export.
 - Screen-reader, zoom, and usability validation on the reference platform.
 
-See [Support](../SUPPORT.md) and [Windows Validation](../WINDOWS-VALIDATION.md). Publish anonymised evidence and keep device details, raw exports, and logs in private storage.
+See [Support](../SUPPORT.md) and the [Windows V1 Checklist](../release/WINDOWS-CHECKLIST.md). Publish anonymised evidence and keep device details, raw exports, and logs in private storage.
