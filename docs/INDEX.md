@@ -8,6 +8,7 @@
 | [GUI Review](design/PHASE-3.md) | Screen designs, user flows, and acceptance for Phase 3. |
 | [Benchmark Variability](validation/BENCHMARK-VARIABILITY.md) | Sanitised Linux measurements, open limits, and follow-up. |
 | [Browser Workspace Validation](validation/WORKSPACE-VALIDATION.md) | Fixture coverage and actual Linux CPU workflow evidence. |
+| [Phase 4 Validation](validation/PHASE-4-VALIDATION.md) | Finder, real download, cancellation, and launcher evidence. |
 | [Windows Validation](WINDOWS-VALIDATION.md) | Reference hardware, offline checks, timing, provenance, and recovery. |
 | [Security and Privacy](SECURITY.md) | Trust boundaries, resource limits, retention, and exports. |
 | [Model Catalogue Policy](MODEL-CATALOGUE.md) | Source evidence, update procedures, and stale entries. |

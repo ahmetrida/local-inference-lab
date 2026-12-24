@@ -20,12 +20,13 @@
   <div class="rail-section">Workspace</div>
   <nav class="nav" aria-label="Workspace">
   {% for name, endpoint, label, symbol in [('overview','overview','Overview','home'),('finder','finder','Model Finder','search'),('lab','lab','Benchmark Lab','lab'),('compare','compare_view','Compare','compare'),('history','runs','History','history'),('settings','settings','Settings','settings')] %}
-    <a class="nav-entry" href="{{ url_for(endpoint) }}"{% if screen == name %} aria-current="page"{% elif (screen == 'result' and name == 'history') or (screen == 'job' and name == 'lab') %} data-context{% endif %}>{{ icon(symbol) }}{{ label }}</a>
+    <a class="nav-entry" href="{{ url_for(endpoint) }}"{% if screen == name %} aria-current="page"{% elif (screen == 'result' and name == 'history') or (screen == 'job' and name == 'lab') or (screen == 'download' and name == 'finder') or (screen == 'setup' and name == 'overview') %} data-context{% endif %}>{{ icon(symbol) }}{{ label }}</a>
   {% endfor %}
   </nav>
   {% if active_job %}
   <div class="run-nav"><a class="nav-entry" href="{{ url_for('job', key=active_job) }}">{{ icon('bolt') }}Active Run</a></div>
   {% endif %}
+  {% if active_download %}<div class="run-nav"><a class="nav-entry" href="{{ url_for('download_page', key=active_download) }}">{{ icon('download') }}Active Download</a></div>{% endif %}
   <div class="rail-bottom"><div class="rail-state"><span class="dot"></span><strong>Local Workspace</strong></div><p class="rail-note">History stays on this device.</p></div>
 </aside>
 <div class="main-column">

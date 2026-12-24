@@ -74,3 +74,10 @@ Start-Sleep -Seconds 46
 ```
 
 Expect `interrupted` with any previously committed trials. Start another Quick Check to confirm the lease is free. Record observed statuses, hardware, and Git commit.
+
+## Terminal-Free Phase 4 Release Check
+
+1. In a clean Windows x64 user profile, use the [Windows Launcher](GRAPHICAL-SETUP.md). Install missing dependencies graphically. Verify setup can detect CPU, system memory and the NVIDIA VRAM reading where available.
+2. Pick a catalogue model, observe a real download, then run Quick Check from Finder. In the separate terminal validation above, record driver and observed GPU placement. A reported GPU sensor alone does not establish GPU inference.
+3. Start another download and cancel while it is active. Check that the browser shows Stop Requested or Stopped Waiting and explains Ollama's remaining work or retained layers. Reload Finder to see the saved outcome.
+4. Finish setup, close the app, disable Wi-Fi and Ethernet, and double-click the launcher again. Open an installed model, benchmark, reopen history and export. Record the actual networking conditions. The launcher executable smoke on hosted Windows does not satisfy the RTX or disconnected-network release checks.

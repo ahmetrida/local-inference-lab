@@ -72,6 +72,11 @@ def check_export_space(path: Path, trial_count: int, *, include_output: bool) ->
 
 
 def available_ram_bytes() -> int | None:
+    return host_memory()[1]
+
+
+def host_memory() -> tuple[int | None, int | None]:
+    """Return total and currently available physical bytes when the platform exposes them."""
     try:
         if sys.platform == "win32":
             class MemoryStatus(ctypes.Structure):
@@ -90,15 +95,26 @@ def available_ram_bytes() -> int | None:
             status = MemoryStatus()
             status.length = ctypes.sizeof(status)
             if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
-                return status.available_physical
+                return status.total_physical, status.available_physical
         elif sys.platform.startswith("linux"):
             with Path("/proc/meminfo").open(encoding="ascii") as file:
+                stats = {}
                 for line in file:
-                    if line.startswith("MemAvailable:"):
-                        return int(line.split()[1]) * 1024
+                    field, _, value = line.partition(":")
+                    if field in {"MemTotal", "MemAvailable"}:
+                        stats[field] = int(value.split()[0]) * 1024
+                return stats.get("MemTotal"), stats.get("MemAvailable")
+        elif sys.platform == "darwin":
+            from subprocess import SubprocessError, check_output
+
+            try:
+                total = int(check_output(("/usr/sbin/sysctl", "-n", "hw.memsize"), timeout=2))
+            except SubprocessError:
+                return None, None
+            return total, None
     except (OSError, ValueError):
         pass
-    return None
+    return None, None
 
 
 def processor_name() -> str | None:

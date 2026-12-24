@@ -39,7 +39,7 @@ Keep a visible focus indicator, labelled controls and regions, accessible chart 
 
 ## Implemented Workspace
 
-The loopback browser workspace shares the runner, lease, history, comparison service and reports. [Run the Workspace](../WORKSPACE.md). Model Finder currently shows installed models. Catalogue recommendations, downloads, and the native launcher remain in Phase 4. Windows GPU and offline validation remain separate release gates.
+The loopback browser workspace shares the runner, lease, history, comparison service and reports. [Run the Workspace](../WORKSPACE.md). Phase 4 extends the same Model Finder with [catalogue recommendations](../MODEL-CATALOGUE.md) and a [Windows launcher](../GRAPHICAL-SETUP.md). Windows GPU and offline validation remain separate release gates.
 
 ## Review Validation
 

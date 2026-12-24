@@ -7,9 +7,9 @@ python -m pip install ".[web]"
 localinferencelab serve
 ```
 
-Open [LocalInferenceLab](http://127.0.0.1:8765/) in a browser. Use Ctrl+C in the server terminal to stop it. This phase provides a local browser workspace. The graphical dependency setup and native launcher remain planned.
+Open [LocalInferenceLab](http://127.0.0.1:8765/) in a browser. Use Ctrl+C in the server terminal to stop it. This phase provides a local browser workspace. For a terminal-free Windows start, use the [Windows Launcher](GRAPHICAL-SETUP.md).
 
-- **Overview and Model Finder.** See the Ollama connection and installed models. Start a benchmark from a model. Catalogue recommendations and downloads are Phase 4 features.
+- **Overview and Model Finder.** Check Ollama and detected hardware, choose a purpose, confirm model downloads, and open Lab from an installed model.
 - **Benchmark Lab.** Run Quick Check V1 or import a JSON array of prompts. Expand Advanced Settings for context, caps and repeats. Inspect saved trial progress and request cancellation.
 - **History and Run Detail.** Reopen a run. Inspect metrics, raw trials, settings and limits. Download HTML, JSON or CSV. Deletion needs explicit confirmation.
 - **Compare.** Pair saved runs by prompt and repeat. Cases with incompatible conditions display the reason a delta is unavailable.
