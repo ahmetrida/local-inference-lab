@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Run Detail{% endblock %}
+{% block content %}
+<div class="screen-head result-header"><div><p class="kicker">Experiment Result</p><h1>{{ report.preset or "Custom Workload" }}</h1><div class="statusline">{{ run_status(report.status) }}<span class="small soft">{{ report.model }} · {{ report.quantization or "Quantisation unavailable" }}</span></div></div>
+<div class="actions"><a class="btn" href="{{ url_for('compare_view', left=report.run_id) }}">{{ icon('compare') }}Compare</a><a class="btn" href="#exports">{{ icon('download') }}Export</a></div></div>
+{% if report.error %}<p class="notice" role="status">{{ report.error }}</p>{% endif %}
+<div class="panel metric-strip">
+<div class="metric"><p class="small soft">Run-Wide Median</p><b>{% if report.median_elapsed_seconds is not none %}{{ "%.2f"|format(report.median_elapsed_seconds) }} <small>s</small>{% else %}<small>Unavailable</small>{% endif %}</b><p class="micro soft">Across successful measured trials</p></div>
+<div class="metric"><p class="small soft">Measured Trials</p><b>{{ report.successful_measured_trials }}</b><p class="micro soft">Warm-ups excluded</p></div>
+<div class="metric"><p class="small soft">Slowest Successful Trial</p><b>{% if report.elapsed_range_seconds %}{{ "%.2f"|format(report.elapsed_range_seconds[1]) }} <small>s</small>{% else %}<small>Unavailable</small>{% endif %}</b><p class="micro soft">{{ report.failed_trials }} failed trials</p></div>
+</div>
+{% if groups %}
+<section class="result-pane panel pad">
+<div class="section-head"><div><h2>Elapsed Time by Prompt</h2><p class="small soft">Successful measured trials use one common scale.</p></div></div>
+{% if report.model_identity == 'changed' %}<p class="small soft">The model changed during the run. The raw samples below are retained without grouped summaries.</p>
+{% else %}
+{% if groups|length <= 16 %}
+<div aria-hidden="true" class="result-chart">
+<div class="chart-label"><span><i class="legend-point"></i>Median</span><span><i class="legend-line"></i>Range</span></div>
+{% for row in groups %}<div class="plot-row"><span>{{ row.label }}</span><svg viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true"><line class="baseline" x1="0" x2="100" y1="7" y2="7"/><line class="elapsed" x1="{{ 100 * row.min / scale }}" x2="{{ 100 * row.max / scale }}" y1="7" y2="7"/><line class="mid" x1="{{ 100 * row.median / scale }}" x2="{{ 100 * row.median / scale }}" y1="3" y2="11"/></svg><strong class="tabular">{{ "%.2f"|format(row.median) }} s</strong></div>{% endfor %}
+</div>
+{% endif %}
+<details class="data-disclosure"{% if groups|length > 16 %} open{% endif %}><summary>Show Per-Prompt Data</summary><div class="scroll" tabindex="0" role="region" aria-label="Per-Prompt Timings"><table><thead><tr><th scope="col">Prompt</th><th scope="col">Median (s)</th><th scope="col">Min (s)</th><th scope="col">Max (s)</th><th scope="col">Trials</th></tr></thead><tbody>
+{% for row in groups %}<tr><th scope="row">{{ row.label }}</th><td>{{ "%.3f"|format(row.median) }}</td><td>{{ "%.3f"|format(row.min) }}</td><td>{{ "%.3f"|format(row.max) }}</td><td>{{ row.count }}</td></tr>{% endfor %}
+</tbody></table></div></details>
+{% endif %}
+</section>
+{% endif %}
+<section class="panel pad space-top"><h2>Trials and Conditions</h2>
+<details class="data-disclosure"><summary>Raw Trials</summary><div class="scroll" tabindex="0" role="region" aria-label="Raw Trials"><table><thead><tr><th scope="col">Prompt</th><th scope="col">Repeat</th><th scope="col">Status</th><th scope="col">Elapsed (ns)</th><th scope="col">First Output (ns)</th><th scope="col">First Answer (ns)</th><th scope="col">Generated Tokens</th></tr></thead><tbody>
+{% for sample in report.samples %}<tr><th scope="row">{{ sample.prompt_index + 1 }}</th><td>{{ "Warm-up" if sample.warmup else sample.repeat }}</td><td>{{ sample.status|default("complete")|title }}{% if sample.error %} · {{ sample.error }}{% endif %}</td>{% for field in ["elapsed_ns","first_output_ns","first_answer_ns","output_tokens"] %}<td>{{ sample[field] if sample[field] is defined and sample[field] is not none else "Unavailable" }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div></details>
+<details class="data-disclosure"><summary>Run Conditions and Limits</summary><p>Ollama {{ report.engine_version or "version unavailable" }} · {{ report.platform }}</p><p>Model digest: {{ report.model_digest or "Unavailable" }} · {{ report.model_identity|default("unavailable")|replace("_"," ") }}</p><p>Requested settings: {{ report.generation_options }}</p><ul>{% for note in report.limits %}<li>{{ note }}</li>{% endfor %}</ul></details>
+</section>
+<section class="panel pad space-top" id="exports"><h2>Export</h2><p class="small soft">Downloads contain saved measurements and conditions. History excludes prompt and answer text.</p><div class="actions space-top">{% for kind in ['html','json','csv'] %}<a class="btn" href="{{ url_for('export', run_id=report.run_id, kind=kind) }}">{{ icon('download') }}{{ kind|upper }}</a>{% endfor %}</div></section>
+<details class="data-disclosure"><summary>Delete Saved Run</summary><form method="post" action="{{ url_for('delete_run', run_id=report.run_id) }}"><input type="hidden" name="csrf" value="{{ csrf() }}"><label><input type="checkbox" class="check" name="confirm" value="yes" required> Confirm permanent deletion from local history.</label><div class="actions"><button type="submit" class="btn">Delete Run</button></div></form></details>
+{% endblock %}

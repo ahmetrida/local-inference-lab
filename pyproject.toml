@@ -9,8 +9,14 @@ description = "Reproducible local model experiments with clear measurement limit
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+web = ["Flask>=3.1,<4", "waitress>=3.0.2,<4"]
+
 [project.scripts]
 localinferencelab = "localinferencelab.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"localinferencelab.workspace" = ["static/*", "templates/*.html"]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import nullcontext
 import hashlib
 from importlib.metadata import PackageNotFoundError, version as package_version
@@ -33,8 +34,8 @@ def validate_timeout(seconds: float, maximum: int = MAX_ELAPSED_TIMEOUT) -> None
         raise ValueError(f"Timeout must be between 1 and {maximum} seconds")
 
 
-def models() -> list[str]:
-    return list(installed_models(request("/api/tags")))
+def models(*, timeout: float = DEFAULT_REQUEST_TIMEOUT) -> list[str]:
+    return list(installed_models(request("/api/tags", timeout=timeout)))
 
 
 def load_prompts(path: Path) -> tuple[list[str], str]:
@@ -64,6 +65,7 @@ def run(
     preset: str | None = None,
     history: History | None = None,
     cancel: Event | None = None,
+    on_started: Callable[[str], None] | None = None,
 ) -> dict:
     validate_prompts(prompts)
     validate_timeout(request_timeout, 600)
@@ -147,6 +149,8 @@ def run(
     status, error = "complete", None
     try:
         with lease:
+            if run_id is not None and on_started is not None:
+                on_started(run_id)
             metadata = model_entry()
             version = _metadata_text(request("/api/version", timeout=budget(), cancel=stop).get("version"), 128)
             if version is None:

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Model Finder{% endblock %}
+{% block content %}
+<div class="screen-head"><div><p class="kicker">Discover</p><h1>Model Finder</h1><p class="sub">Choose an installed Ollama model to benchmark.</p></div></div>
+<div class="info-strip"><div class="cell-main">{{ icon('info') }}<div><strong>Installed models</strong><p class="small soft">Catalogue recommendations and downloads will arrive in a later phase.</p></div></div></div>
+<div class="section-head space-top"><h2>Local Models</h2><span class="small soft">{{ installed|length }} Models</span></div>
+<div class="panel finder-list">
+{% for model in installed %}<div class="finder-row"><div class="cell-main"><span class="iconbox">{{ icon('model') }}</span><div><h3>{{ model }}</h3><p class="small soft">Installed in Ollama</p></div></div><p class="small soft">Run a preset to measure performance on this machine.</p><a class="btn primary" href="{{ url_for('lab', model=model) }}">{{ icon('play') }}Quick Check</a></div>
+{% else %}<div class="pad"><p class="small soft">{{ unavailable or "No local models are installed. Install a model in Ollama, then refresh." }}</p></div>{% endfor %}
+</div>
+{% endblock %}

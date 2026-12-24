@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Compare{% endblock %}
+{% block content %}
+<div class="screen-head"><div><p class="kicker">Experiments</p><h1>Compare Runs</h1><p class="sub">Compare saved experiments by matched prompt and repeat.</p></div></div>
+{% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+<form class="panel pad compare-form" method="get">
+{% for name, heading, chosen in [("left","First Run",left),("right","Second Run",right)] %}
+<label class="field"><b>{{ heading }}</b><select required name="{{ name }}"><option value="">Choose a Run</option>{% for run in runs %}<option value="{{ run.run_id }}"{% if run.run_id == chosen %} selected{% endif %}>{{ run.model }} · {{ run.created_at[:16]|replace("T"," ") }} UTC · {{ run.run_id[:6] }}</option>{% endfor %}</select></label>
+{% endfor %}<button class="btn primary" type="submit"{% if runs|length < 2 %} disabled{% endif %}>Compare</button>
+</form>
+{% if runs|length < 2 %}<p class="soft small space-top">Save two experiments to compare them.</p>{% endif %}
+{% if comparison %}
+<section class="panel pad space-top"><h2>Run Conditions</h2><p class="small soft">{{ comparison.left.model }} and {{ comparison.right.model }}</p>
+{% if comparison.delta_blockers %}<ul>{% for reason in comparison.delta_blockers %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
+{% if comparison.condition_differences %}<details><summary>Show Differences</summary><div class="scroll" tabindex="0" role="region" aria-label="Condition Differences"><table><thead><tr><th scope="col">Condition</th><th scope="col">First Run</th><th scope="col">Second Run</th></tr></thead><tbody>{% for item in comparison.condition_differences %}<tr><th scope="row">{{ item.field|replace("_"," ")|title }}</th><td>{{ item.left }}</td><td>{{ item.right }}</td></tr>{% endfor %}</tbody></table></div></details>{% endif %}
+</section>
+{% for prompt in comparison.prompts %}
+<section class="panel pad space-top"><h2>Prompt {{ prompt.prompt_index + 1 }}</h2><p class="small soft">{{ prompt.paired_trials }} paired trials · {{ prompt.unpaired_trials.left }} first and {{ prompt.unpaired_trials.right }} second unpaired</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Paired Measurements"><table><thead><tr><th scope="col">Metric</th><th scope="col">First Median</th><th scope="col">Second Median</th><th scope="col">Pairs</th><th scope="col">Median Paired Delta</th></tr></thead><tbody>
+{% for key, metric in prompt.metrics.items() %}<tr><th scope="row">{{ key.removesuffix("_ns")|replace("_"," ")|title }} ({{ metric.unit }})</th><td>{{ "%.3g"|format(metric.left.median) if metric.left.median is not none else "Unavailable" }}</td><td>{{ "%.3g"|format(metric.right.median) if metric.right.median is not none else "Unavailable" }}</td><td>{{ metric.paired_measurements }}</td><td>{{ "%+.3g"|format(metric.median_paired_delta_right_minus_left) if metric.median_paired_delta_right_minus_left is not none else metric.delta_unavailable_reason }}</td></tr>{% endfor %}
+</tbody></table></div>
+</section>
+{% endfor %}
+<details class="space-top"><summary>Comparison Limits</summary><ul>{% for limit in comparison.limits %}<li>{{ limit }}</li>{% endfor %}</ul></details>
+{% endif %}
+{% endblock %}

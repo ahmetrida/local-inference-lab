@@ -4,8 +4,10 @@
 | --- | --- |
 | [Approved V1 Plan](plans/V1.md) | Scope, roadmap, measurement method, and approval gates. |
 | [Architecture](ARCHITECTURE.md) | Current runner, reports, storage, and release boundaries. |
+| [Browser Workspace](WORKSPACE.md) | Start the Phase 3 app and understand what it supports. |
 | [GUI Review](design/PHASE-3.md) | Screen designs, user flows, and acceptance for Phase 3. |
 | [Benchmark Variability](validation/BENCHMARK-VARIABILITY.md) | Sanitised Linux measurements, open limits, and follow-up. |
+| [Browser Workspace Validation](validation/WORKSPACE-VALIDATION.md) | Fixture coverage and actual Linux CPU workflow evidence. |
 | [Windows Validation](WINDOWS-VALIDATION.md) | Reference hardware, offline checks, timing, provenance, and recovery. |
 | [Security and Privacy](SECURITY.md) | Trust boundaries, resource limits, retention, and exports. |
 | [Model Catalogue Policy](MODEL-CATALOGUE.md) | Source evidence, update procedures, and stale entries. |

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Active Run{% endblock %}
+{% block content %}
+<div class="screen-head"><div><p class="kicker">Experiment</p><h1>{{ 'Run Stopped' if state.finished else 'Benchmark in Progress' }}</h1><p class="sub">Completed trials are saved to local history.</p></div></div>
+{% if state.error %}<p class="notice" role="alert">{{ state.error }}</p><div class="actions space-top"><a class="btn" href="{{ url_for('lab') }}">Return to Lab</a></div>
+{% else %}<section class="panel pad" data-job-url="{{ url_for('job_status', key=state.id) }}">
+<h2>Trial Progress</h2><progress data-job-progress aria-label="Saved Trials" value="{{ state.saved }}" max="{{ state.total }}"></progress>
+<p class="soft" data-job-count role="status">{{ state.saved }} of {{ state.total }} trials saved.{% if state.cancel_requested %} Cancellation requested.{% endif %}</p>
+<div class="actions space-top"><form method="post" action="{{ url_for('cancel_job', key=state.id) }}"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="btn" type="submit"{% if state.cancel_requested %} disabled{% endif %}>Request Cancellation</button></form><a class="muted-link" href="{{ url_for('job', key=state.id) }}">Refresh Status</a></div>
+</section>{% endif %}
+{% endblock %}

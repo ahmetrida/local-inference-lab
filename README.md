@@ -72,7 +72,7 @@ See [Security and Privacy](docs/SECURITY.md), [Architecture](docs/ARCHITECTURE.m
 python -m unittest discover -s tests
 ```
 
-The graphical interface is planned work. See [Project Records](docs/INDEX.md) for designs and validation evidence. Other inference engines remain outside V1.
+The [Browser Workspace](docs/WORKSPACE.md) is available with the web extra. See [Project Records](docs/INDEX.md) for designs and validation evidence. Other inference engines remain outside V1.
 
 ## License
 
