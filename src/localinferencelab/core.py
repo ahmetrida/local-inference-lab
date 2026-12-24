@@ -66,6 +66,7 @@ def run(
     history: History | None = None,
     cancel: Event | None = None,
     on_started: Callable[[str], None] | None = None,
+    reserved_run_id: str | None = None,
 ) -> dict:
     validate_prompts(prompts)
     validate_timeout(request_timeout, 600)
@@ -125,7 +126,14 @@ def run(
             "Available RAM is a host snapshot. It does not establish model fit.",
         ],
     }
-    run_id = history.start(report) if history is not None else None
+    run_id = reserved_run_id
+    if history is not None:
+        if run_id is None:
+            run_id = history.start(report)
+        else:
+            history.update(run_id, report)
+    elif run_id is not None:
+        raise ValueError("A reserved run requires a history database")
     stop = cancel if cancel is not None else Event()
     lease = history.monitor(run_id, stop) if history is not None else nullcontext()
     deadline = time.monotonic() + run_timeout

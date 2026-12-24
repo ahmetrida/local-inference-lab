@@ -3,6 +3,7 @@
 {% block content %}
 <div class="screen-head result-header"><div><p class="kicker">Experiment Result</p><h1>{{ report.preset or "Custom Workload" }}</h1><div class="statusline">{{ run_status(report.status) }}<span class="small soft">{{ report.model }} · {{ report.quantization or "Quantisation unavailable" }}</span></div></div>
 <div class="actions"><a class="btn" href="{{ url_for('compare_view', left=report.run_id) }}">{{ icon('compare') }}Compare</a><a class="btn" href="#exports">{{ icon('download') }}Export</a></div></div>
+{% if report.status == "running" %}<div class="notice"><p>This run is still active. <a href="{{ url_for('job', key=report.run_id) }}">Open trial progress</a>.</p></div>{% elif report.status in ("failed","cancelled","interrupted") %}<div class="notice"><p>{{ report.samples|length }} trial records preserved. <a href="{{ url_for('lab', model=report.model) }}">Set Up a New Run</a>.</p></div>{% endif %}
 {% if report.error %}<p class="notice" role="status">{{ report.error }}</p>{% endif %}
 <div class="panel metric-strip">
 <div class="metric"><p class="small soft">Run-Wide Median</p><b>{% if report.median_elapsed_seconds is not none %}{{ "%.2f"|format(report.median_elapsed_seconds) }} <small>s</small>{% else %}<small>Unavailable</small>{% endif %}</b><p class="micro soft">Across successful measured trials</p></div>

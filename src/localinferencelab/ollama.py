@@ -67,7 +67,7 @@ def _response(path, payload, timeout, cancel=None):
             raise RunCancelled("Experiment cancelled") from exc
         if isinstance(exc, TimeoutError) or time.monotonic() >= deadline:
             raise RuntimeError("Local Ollama request timed out") from exc
-        raise RuntimeError("Local Ollama request failed. Check that Ollama is running.") from exc
+        raise RuntimeError("Connection to local Ollama was lost. Start or restart Ollama, then run the benchmark again.") from exc
     except RuntimeError as exc:
         if cancel is not None and cancel.is_set():
             raise RunCancelled("Experiment cancelled") from exc
@@ -195,5 +195,5 @@ def generate(payload: dict, *, timeout: float, cancel=None, include_output: bool
                 )
                 break
     if sample is None:
-        raise RuntimeError("Local Ollama ended the generation stream before a final frame")
+        raise RuntimeError("Local Ollama ended the generation stream before a final frame. Check that Ollama is running and retry.")
     return sample

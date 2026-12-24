@@ -17,3 +17,7 @@ The shortened settings support a workflow check. Do not use these runs as perfor
 ## Release Gates
 
 The service was exercised on loopback with Ollama cloud inference disabled. Browser network requests remained local. The daemon was not tested with external networking disabled, and the Windows RTX hardware was not available. Follow the [Windows Validation Steps](../WINDOWS-VALIDATION.md) for both release gates.
+
+## Recovery Regression Coverage
+
+Browser submissions reserve a stable SQLite run ID before work starts. The targeted workspace tests simulate a lost Ollama connection before generation and after a completed trial, cancellation from an active job, navigation during a run, and a workspace restart with an expired lease. Saved trials and terminal explanations remain reachable from the original job URL. No Windows or GPU behavior is inferred from these fixtures.

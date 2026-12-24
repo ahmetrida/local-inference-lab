@@ -40,7 +40,7 @@ def _prompt_metrics(samples: list[dict]) -> list[dict]:
 def _settings() -> dict:
     form = request.form
     model = form.get("model", "")
-    if not model or model not in models(timeout=3):
+    if not model or len(model) > 512 or not model.isprintable():
         raise ValueError("Choose an installed local Ollama model.")
     preset_id = form.get("preset", "")
     if preset_id == "custom":
@@ -171,8 +171,8 @@ def create_app(database: Path, port: int = 8765) -> Flask:
     def job(key):
         state = jobs.state(key)
         if state is None:
-            return redirect(url_for("runs"), code=303)
-        if state["finished"] and state["run_id"] and not state["error"]:
+            return page("error", title="Run Unavailable", message="This run was deleted or never saved. Open History to find saved trials."), 404
+        if state["finished"]:
             return redirect(url_for("run_detail", run_id=state["run_id"]), code=303)
         return page("job", state=state)
 

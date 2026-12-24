@@ -8,6 +8,7 @@ from threading import Event
 import time
 import unittest
 from unittest.mock import patch
+from localinferencelab.ollama import RunCancelled
 
 from localinferencelab.history import History
 
@@ -88,10 +89,8 @@ class WorkspaceTests(unittest.TestCase):
     @patch("localinferencelab.workspace.models", return_value=["fixture"])
     @patch("localinferencelab.workspace.jobs.run")
     def test_post_starts_worker_and_shows_saved_result(self, run, _models):
-        run_id = self._saved_experiment()
-
         def complete(**kwargs):
-            kwargs["on_started"](run_id)
+            kwargs["history"].finish(kwargs["reserved_run_id"], "complete", None)
 
         run.side_effect = complete
         token = self._token()
@@ -105,7 +104,7 @@ class WorkspaceTests(unittest.TestCase):
             if page.status_code == 303:
                 break
             time.sleep(.025)
-        self.assertEqual(page.location, "/history/" + run_id)
+        self.assertEqual(page.location, "/history/" + response.location.rsplit("/",1)[1])
         self.assertEqual(run.call_args.kwargs["repeats"], 2)
 
 
@@ -132,3 +131,86 @@ class WorkspaceTests(unittest.TestCase):
         self.assertIn(b"0 of 12 trials saved.", page.data)
         self.assertEqual(self._request(post.location + "/status").json["total"], 12)
         release.set()
+
+
+    def _submit(self):
+        token = self._token()
+        return self._request("/lab", "POST", data={"csrf": token, "model": "fixture", "preset": "quick-check-v1"},
+                             headers={"Origin": self.origin})
+
+    def _await_report(self, location):
+        deadline = time.monotonic() + 4
+        while time.monotonic() < deadline:
+            response = self._request(location)
+            if response.status_code == 303:
+                return response.location
+            time.sleep(.02)
+        self.fail("Run did not reach a terminal state")
+
+    @patch("localinferencelab.workspace.models", return_value=["fixture"])
+    @patch("localinferencelab.core.available_ram_bytes", return_value=None)
+    @patch("localinferencelab.core.request")
+    @patch("localinferencelab.core.generate")
+    def test_cancellation_and_ollama_loss_keep_partial_trials_after_restart(self, generate, probe, _ram, _models):
+        from localinferencelab.workspace import create_app
+        for cancel in (True, False):
+            waiting, disconnect = Event(), Event()
+            self.addCleanup(disconnect.set)
+            probe.side_effect = [{"models": [{"name":"fixture"}]}, {"version":"fixture"}]
+            sample = {"elapsed_ns": 10, "prompt_tokens": 1, "prompt_eval_ns": 2, "output_tokens": 1, "generation_ns": 5}
+
+            def inference(_, *, cancel: Event, **kwargs):
+                if generate.call_count == 1:
+                    return sample
+                waiting.set()
+                if disconnect.wait(0.05):
+                    raise RuntimeError("Connection to local Ollama was lost. Start or restart Ollama.")
+                if cancel.wait(0.05):
+                    raise RunCancelled("Experiment cancelled")
+                if not disconnect.wait(0.5) and cancel.wait(2):
+                    raise RunCancelled("Experiment cancelled")
+                raise RuntimeError("Connection to local Ollama was lost. Start or restart Ollama.")
+
+            generate.reset_mock()
+            generate.side_effect = inference
+            post = self._submit()
+            self.assertEqual(post.status_code, 303)
+            self.assertTrue(waiting.wait(2))
+            self.assertEqual(self._request(post.location + "/status").json["saved"], 1)
+            self._request("/settings")
+            if cancel:
+                response = self._request(post.location + "/cancel", "POST", data={"csrf": self._token()},
+                                         headers={"Origin": self.origin})
+                self.assertEqual(response.status_code, 303)
+            else:
+                disconnect.set()
+            report_url = self._await_report(post.location)
+            self.client = create_app(self.database).test_client()
+            self.assertEqual(self._request(post.location).location, report_url)
+            saved = self._request(report_url + "/export/json").json
+            self.assertEqual(saved["status"], "cancelled" if cancel else "failed")
+            self.assertTrue(saved["samples"][0]["warmup"])
+            self.assertEqual(len(saved["samples"]), 2)
+            if not cancel:
+                self.assertIn(b"Start or restart Ollama", self._request(report_url).data)
+
+    def test_expired_job_url_reopens_interrupted_history(self):
+        from localinferencelab.workspace import create_app
+        store = History(self.database)
+        with patch("localinferencelab.history.time.time", return_value=0):
+            key = store.start({"created_at":"fixture", "model":"fixture", "prompt_count":1, "repeats":3, "limits":[]})
+            store.add_trial(key, 1, {"prompt_index":0, "repeat":0, "warmup":True, "status":"complete"})
+        self.client = create_app(self.database).test_client()
+        page = self._request("/jobs/" + key)
+        self.assertEqual(page.location, "/history/" + key)
+        self.assertIn(b"stopped reporting progress", self._request(page.location).data)
+
+    @patch("localinferencelab.workspace.models", side_effect=RuntimeError("Ollama unavailable"))
+    @patch("localinferencelab.core.request", side_effect=RuntimeError("Connection to local Ollama was lost."))
+    def test_disconnection_at_start_is_saved(self, *_mocks):
+        from localinferencelab.workspace import create_app
+        post = self._submit()
+        report_url = self._await_report(post.location)
+        self.client = create_app(self.database).test_client()
+        self.assertIn(b"Connection to local Ollama was lost", self._request(report_url).data)
+        self.assertIn(b"Failed", self._request("/history").data)
