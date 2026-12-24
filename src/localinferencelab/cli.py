@@ -6,6 +6,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from .comparison import compare_runs
 from .core import DEFAULT_REQUEST_TIMEOUT, DEFAULT_RUN_TIMEOUT, load_prompts, models, run
 from .history import History, default_history_path
 from .metrics import summarize
@@ -38,6 +39,8 @@ def _handle_history(args, path: Path) -> None:
     store = History(path)
     if args.history_command == "list":
         print(json.dumps(store.list(args.limit), indent=2))
+    elif args.history_command == "compare":
+        print(json.dumps(compare_runs(store.get(args.left_id), store.get(args.right_id)), indent=2))
     elif args.history_command == "cancel":
         store.cancel(args.run_id)
         print("Cancellation requested.")
@@ -116,9 +119,12 @@ def main() -> int:
     experiment.add_argument("--include-output", action="store_true", help="Include generated text in a JSON report")
     _output_args(experiment)
 
-    history = commands.add_parser("history", help="Inspect, export, cancel, or delete experiments")
+    history = commands.add_parser("history", help="Inspect, compare, export, cancel, or delete experiments")
     actions = history.add_subparsers(dest="history_command", required=True)
     actions.add_parser("list").add_argument("--limit", type=int, default=50)
+    comparison = actions.add_parser("compare", help="Compare two saved runs by prompt")
+    comparison.add_argument("left_id")
+    comparison.add_argument("right_id")
     for operation in ("show", "export", "cancel", "delete"):
         action = actions.add_parser(operation)
         action.add_argument("run_id")

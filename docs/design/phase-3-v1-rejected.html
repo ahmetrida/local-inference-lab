@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>LocalInferenceLab · Screen Review</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f5,#151618);--surface:light-dark(#fff,#1c1e21);--text:light-dark(#202124,#f2f3f5);--muted:light-dark(#555d66,#adb4be);--accent:light-dark(#304bc5,#aebbff);--line:light-dark(#dddfE2,#363a42);--soft:light-dark(#eef0fa,#272d48);--good:light-dark(#176052,#90dfc8);--warn:light-dark(#74500a,#f4c477);--inverse:light-dark(#fff,#202124);font:15px/1.55 Manrope,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}a{color:var(--accent);text-underline-offset:.22em}button,input,select{font:inherit}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.skip{position:absolute;left:16px;top:-100px;z-index:2;background:var(--surface);padding:8px}.skip:focus{top:8px}
+.shell{min-height:100vh;display:grid;grid-template-columns:220px minmax(0,1fr)}
+aside{border-right:1px solid var(--line);background:var(--surface);padding:28px 18px}
+.brand{font-weight:730;letter-spacing:-.035em;margin:0 10px 24px;font-size:19px}.brand small{display:block;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.065em}
+nav{display:grid;gap:4px}nav a{color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:8px}nav a[aria-current=page]{background:var(--soft);color:var(--accent);font-weight:700}nav a:hover{color:var(--accent)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px clamp(20px,5vw,68px);border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}
+.theme{display:flex;align-items:center;gap:8px}.theme select{padding:4px 6px;font-size:13px}
+main{width:min(100%,1080px);padding:36px clamp(20px,5vw,68px) 64px}
+h1{font:400 clamp(32px,5vw,43px)/1.07 "Instrument Serif",Georgia,serif;letter-spacing:-.035em;margin:0 0 10px}h2{font:700 16px/1.35 Manrope,system-ui,sans-serif;margin:0 0 12px}p{margin:0 0 12px}.hint{color:var(--muted);max-width:65ch}.eyebrow{color:var(--muted);font-size:12px;font-weight:650;margin-bottom:8px}.status{color:var(--good);font-weight:650}.warning{color:var(--warn);font-weight:650}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:20px 0 0}
+.btn{display:inline-block;text-decoration:none;border:1px solid var(--line);color:var(--text);padding:7px 12px;border-radius:8px;background:var(--surface);font-weight:650}
+.primary{background:var(--accent);color:var(--inverse);border-color:transparent}.text-action{font-weight:650}
+.band{margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.rows{margin-top:10px}.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row p{margin:0}.row small{color:var(--muted);display:block}
+.note{margin:18px 0;background:var(--soft);border-radius:8px;padding:11px 14px;font-size:14px;max-width:72ch}.note p:last-child{margin-bottom:0}
+.field{display:grid;gap:4px;max-width:420px;margin:12px 0}.field span{font-weight:650}
+input,select{color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:100%}
+details{margin-top:12px}summary{cursor:pointer;font-weight:650;color:var(--accent)}details .field{margin-left:10px}
+.scroll{overflow:auto;margin-top:8px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:left}th,td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--muted)}td:first-child,th:first-child{padding-left:0}
+
+.plot{display:grid;gap:10px;max-width:600px;margin:12px 0 18px;font-size:13px}
+.plot-row{display:grid;grid-template-columns:55px 1fr;align-items:center;gap:8px}
+.track{position:relative;height:26px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0,transparent calc(33.33% - 1px),var(--line) calc(33.33% - 1px),var(--line) 33.33%)}
+.range{position:absolute;top:12px;left:var(--lo);width:calc(var(--hi) - var(--lo));height:3px;background:var(--accent)}
+.point{position:absolute;top:8px;left:var(--mid);height:11px;width:11px;transform:translateX(-50%);background:var(--accent);border:1px solid var(--surface);border-radius:50%}
+.point.square{border-radius:0}.axis{padding-left:63px;display:flex;justify-content:space-between;color:var(--muted)}
+progress{width:min(100%,490px);height:12px;accent-color:var(--accent)}.bignum{font:400 30px/1.2 Georgia,serif}.nowrap{white-space:nowrap}
+[hidden]{display:none!important}
+@media(max-width:900px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:12px 18px}.brand{margin:0 0 6px}nav{display:flex;gap:3px;flex-wrap:wrap}nav a{font-size:13px;padding:6px 8px}main{padding-top:24px}}
+@media(max-width:420px){.top{align-items:flex-start;flex-wrap:wrap}.row{align-items:flex-start;flex-wrap:wrap}td,th{min-width:94px}.top select{width:auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a href="#content" class="skip">Skip to Content</a>
+<div class="shell">
+<aside><div class="brand">LocalInferenceLab<small>GUI DESIGN REVIEW</small></div><nav aria-label="Main Navigation">
+<a href="#overview" aria-current="page">Overview</a><a href="#finder">Model Finder</a><a href="#lab">Benchmark Lab</a><a href="#compare">Compare</a><a href="#history">History</a><a href="#settings">Settings</a>
+</nav></aside>
+<div><div class="top"><span>Design preview · No data is changed</span><label class="theme">Theme <select id="theme"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
+<main id="content" tabindex="-1">
+<section data-screen="overview">
+<p class="eyebrow">Workspace</p><h1>Overview</h1><p class="hint">Find a model for a task or revisit an experiment.</p>
+<div class="actions"><a class="btn primary" href="#finder">Find a Model</a><a class="text-action" href="#lab">Open Benchmark Lab</a></div>
+<div class="band"><h2>Local Setup</h2><div class="row"><div><p>Ollama</p><small>Example setup state</small></div><span class="status">Ready</span></div><div class="row"><div><p>Hardware</p><small>Example · CPU and memory detected</small></div><a href="#setup">Setup Details</a></div></div>
+<div class="band"><h2>Recent Experiment</h2><div class="row"><div><p>Quick Check V1</p><small>Linux CPU run · 9 measured trials</small></div><a href="#result">Open Result</a></div></div>
+</section>
+<section data-screen="setup" hidden>
+<p class="eyebrow"><a href="#overview">Overview</a></p><h1>Local Setup</h1><p class="hint">Check what is needed to run a model on this machine.</p>
+<div class="band"><div class="row"><div><p>1. Dependency Check</p><small>Show installer links only when needed.</small></div><span class="status">Available</span></div>
+<div class="row"><div><p>2. Ollama Service</p><small>Example stopped-service state</small></div><span class="warning">Needs Attention</span></div></div>
+<div class="note"><p>Open Ollama and wait for it to start. Then check the connection again.</p></div><div class="actions"><a class="btn primary" href="#finder">Preview Ready State</a><a href="#settings">View Diagnostics</a></div>
+</section>
+<section data-screen="finder" hidden>
+<p class="eyebrow">Discovery</p><h1>Model Finder</h1><p class="hint">Find local models that fit this machine and the work in mind.</p>
+<label class="field"><span>Purpose</span><select><option>Everyday Assistance</option><option>Writing</option><option>Coding</option><option>Research</option><option>Reasoning</option></select></label>
+<div class="band"><h2>Recommended Fits</h2><p class="hint">Example estimates. Performance appears after a benchmark.</p>
+<div class="row"><div><p><strong>Installed Model</strong></p><small>Compatible · Fits the example hardware with room for context.</small><details><summary>View Fit Evidence</summary><p>Estimate uses weights, context and memory overhead. Actual device placement must be checked during a run.</p></details></div><a class="btn primary" href="#lab">Run Quick Check</a></div>
+<div class="row"><div><p><strong>Candidate Model</strong></p><small>Potentially limited · May need a smaller context or CPU offload.</small></div><a href="#download">Preview Download</a></div></div>
+</section>
+<section data-screen="download" hidden>
+<p class="eyebrow"><a href="#finder">Model Finder</a></p><h1>Download a Model</h1><p class="hint">Example progress. A real download starts only after disk checks and confirmation.</p><div class="band"><h2>Candidate Model</h2><progress value="42" max="100" aria-label="Example Download Progress">42%</progress><p>42% · Downloading</p></div>
+<div class="actions"><a class="btn" href="#finder">Back to Finder</a></div><div class="note">If Ollama has not confirmed cancellation, show Stop Requested and keep the last known state.</div>
+</section>
+<section data-screen="lab" hidden>
+<p class="eyebrow">Experiments</p><h1>Benchmark Lab</h1><p class="hint">Run a repeatable workload against an installed model.</p>
+<label class="field"><span>Model</span><select><option>smollm2:135m</option></select></label>
+<label class="field"><span>Workload</span><select><option>Quick Check V1</option><option>Custom Prompt File</option></select></label>
+<p class="hint">Three prompts. One warm-up and three measured trials per prompt.</p>
+<details><summary>Advanced Settings</summary><label class="field"><span>Context Length</span><input type="number" value="2048"></label><label class="field"><span>Output Token Limit</span><input type="number" value="128"></label><label class="field"><span>Measured Repeats</span><input type="number" value="3"></label><label class="field"><span>Temperature</span><input type="number" value="0" step="0.1"></label><label class="field"><span>Seed</span><input type="number" value="0"></label></details>
+<div class="actions"><a class="btn primary" href="#running">Preview Run</a></div>
+</section>
+<section data-screen="running" hidden>
+<p class="eyebrow"><a href="#lab">Benchmark Lab</a></p><h1>Running Quick Check</h1><p class="hint">Example progress for smollm2:135m.</p><div class="band"><h2>Prompt 2 of 3</h2><progress value="5" max="12" aria-label="Completed Trials">5 of 12</progress><p>5 of 12 trials saved.</p></div>
+<div class="actions"><a class="btn primary" href="#result">Preview Completed Run</a><a href="#cancelled">Preview Cancellation</a></div>
+</section>
+<section data-screen="cancelled" hidden>
+<p class="eyebrow"><a href="#history">History</a></p><h1>Run Cancelled</h1><p class="hint">Example recovery state. Completed trials are still available. Ollama may finish work after cancellation is requested.</p><div class="actions"><a class="btn primary" href="#history">Open History</a><a href="#lab">Set Up Another Run</a></div>
+</section>
+<section data-screen="result" hidden>
+<p class="eyebrow"><a href="#history">History</a> / Quick Check V1</p><h1>Run Detail</h1><p class="hint">smollm2:135m · Linux CPU observation · 9 measured trials</p>
+<div class="note">Separate prompts produced different output lengths. Read each prompt's results before using the run-wide median.</div>
+<div class="scroll" tabindex="0" role="region" aria-label="Run Metrics"><table><thead><tr><th scope="col">Prompt</th><th scope="col">Median Elapsed</th><th scope="col">Observed Range</th><th scope="col">Output Tokens</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>2.38 s</td><td>1.63–2.46 s</td><td>52</td></tr><tr><th scope="row">2</th><td>0.78 s</td><td>0.61–0.87 s</td><td>21</td></tr><tr><th scope="row">3</th><td>16.41 s</td><td>15.08–41.96 s</td><td>128 · Cap Reached</td></tr></tbody></table></div>
+<details><summary>Conditions and Limits</summary><p>Ollama 0.40.25, F16, requested context 2048. Digest matched before and after. Cache state was uncontrolled. First output is observed text.</p></details>
+
+<details><summary>Measured Trial Samples</summary><div class="scroll" tabindex="0" role="region" aria-label="Prompt Three Trial Samples"><table><thead><tr><th scope="col">Prompt 3 Trial</th><th scope="col">Elapsed</th><th scope="col">First Output</th><th scope="col">Generation</th></tr></thead><tbody><tr><th scope="row">1</th><td>41.964 s</td><td>63 ms</td><td>3.06 tokens/s</td></tr><tr><th scope="row">2</th><td>16.408 s</td><td>263 ms</td><td>7.93 tokens/s</td></tr><tr><th scope="row">3</th><td>15.083 s</td><td>132 ms</td><td>8.57 tokens/s</td></tr></tbody></table></div></details>
+<div class="actions"><a class="btn primary" href="#compare">Compare Runs</a><a href="#export">Preview Export</a></div>
+</section>
+<section data-screen="export" hidden>
+<p class="eyebrow"><a href="#result">Run Detail</a></p><h1>Export Report</h1><p class="hint">Choose a format and review the contents before saving.</p><label class="field"><span>Format</span><select><option>Standalone HTML</option><option>JSON</option><option>CSV</option></select></label><div class="note">Reports include model and system details, workload fingerprints and measurements. This saved run has no prompt or answer text.</div><div class="actions"><a href="#result">Return to Result</a></div>
+</section>
+<section data-screen="compare" hidden>
+<p class="eyebrow">Experiments</p><h1>Compare Runs</h1><p class="hint">Example comparison using two requested context settings.</p>
+<div class="note"><p><strong>Context lengths differ.</strong> Compare the settings and observed results side by side. Percentage changes are withheld.</p></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Run Conditions Comparison"><table><thead><tr><th scope="col">Condition</th><th scope="col">Run A</th><th scope="col">Run B</th></tr></thead>
+<tbody><tr><th scope="row">Preset</th><td>Quick Check V1</td><td>Quick Check V1</td></tr><tr><th scope="row">Requested Context</th><td>2048</td><td>4096</td></tr><tr><th scope="row">Paired Latency Delta</th><td colspan="2">Unavailable · settings differ</td></tr></tbody></table></div>
+<details><summary>Comparison Rules</summary><p>Pair successful trials from the same prompt and repeat. Show missing pairs, differing settings and output lengths. Keep first answer separate from reasoning output.</p></details>
+
+<div class="actions"><a class="btn primary" href="#history">Choose Saved Runs</a><a href="#compare-matched">View Matched Example</a></div>
+</section>
+<section data-screen="compare-matched" hidden>
+<p class="eyebrow"><a href="#compare">Compare</a></p><h1>Matched Run Comparison</h1><p class="hint">Illustrative data for one prompt. Both runs have three successful matched trials. Dot or square marks the median. The line shows the observed range.</p>
+<div class="band"><h2>Prompt 1 · Elapsed Time</h2>
+<div class="plot" aria-hidden="true">
+<div class="plot-row"><span>Run A</span><div class="track" style="--lo:66.67%;--mid:70%;--hi:80%"><span class="range"></span><span class="point"></span></div></div>
+<div class="plot-row"><span>Run B</span><div class="track" style="--lo:76.67%;--mid:83.33%;--hi:90%"><span class="range"></span><span class="point square"></span></div></div>
+<div class="axis"><span>0 s</span><span>1 s</span><span>2 s</span><span>3 s</span></div></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Elapsed Time Data"><table><thead><tr><th scope="col">Run</th><th scope="col">Median</th><th scope="col">Range</th><th scope="col">Measured Trials</th></tr></thead><tbody><tr><th scope="row">A</th><td>2.1 s</td><td>2.0–2.4 s</td><td>3</td></tr><tr><th scope="row">B</th><td>2.5 s</td><td>2.3–2.7 s</td><td>3</td></tr></tbody></table></div></div>
+<div class="note">These are descriptive observations. Cache and device placement still need separate evidence.</div>
+<div class="actions"><a href="#compare">Return to Conditions Example</a></div>
+</section>
+<section data-screen="history" hidden>
+<p class="eyebrow">Workspace</p><h1>History</h1><p class="hint">Open past experiments and inspect their status.</p><label class="field"><span>Status</span><select><option>All Runs</option><option>Complete</option><option>Failed</option><option>Cancelled or Interrupted</option></select></label>
+<div class="band"><div class="row"><div><p><strong>Quick Check V1</strong></p><small>smollm2:135m · Linux CPU observation · Complete</small></div><a class="btn primary" href="#result">Open Result</a></div>
+<div class="row"><div><p><strong>Quick Check V1</strong></p><small>Example · Cancelled · Some trials saved</small></div><a href="#cancelled">View Status</a></div></div>
+<details><summary>Deletion Behaviour</summary><p>Review the selected experiment, then confirm deletion. Existing exports stay separate.</p></details>
+</section>
+<section data-screen="settings" hidden>
+<p class="eyebrow">Workspace</p><h1>Settings</h1><p class="hint">Review theme, privacy and local runtime status.</p>
+<div class="band"><h2>Appearance</h2><p class="hint">Use the Theme control at the top to compare light and dark.</p></div>
+<div class="band"><h2>Privacy</h2><div class="row"><div><p>History</p><small>Measurements and conditions stay on this device.</small></div><span>Local Storage</span></div>
+<div class="row"><div><p>Raw Text</p><small>Prompt and answer text are excluded from history.</small></div><span>Off</span></div></div>
+<div class="band"><h2>Runtime</h2><p class="hint">Example connection, version and last check. Redact text and local identifiers in diagnostics.</p><a href="#setup">Open Setup</a></div>
+</section>
+</main></div></div>
+<script>
+const screens = [...document.querySelectorAll("[data-screen]")];
+const routes = {setup:"overview", download:"finder", running:"lab", cancelled:"history", result:"history", export:"history", "compare-matched":"compare"};
+function show(focus) {
+  const fragment = location.hash.slice(1);
+  if (fragment === "content") return;
+  const selected = screens.find(screen => screen.dataset.screen === fragment) || screens[0];
+  for (const screen of screens) screen.hidden = screen !== selected;
+  const route = routes[selected.dataset.screen] || selected.dataset.screen;
+  for (const link of document.querySelectorAll("nav a")) {
+    if (link.hash === "#" + route) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  if (focus) document.getElementById("content").focus();
+}
+document.getElementById("theme").addEventListener("change", event => {
+  document.documentElement.dataset.theme = event.target.value;
+});
+window.addEventListener("hashchange", () => show(true));
+show(false);
+</script>
+</body>
+</html>

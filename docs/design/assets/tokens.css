@@ -1,0 +1,18 @@
+@font-face{font-family:Manrope;src:url(manrope.woff2) format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(instrument-serif.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{
+ color-scheme:light dark;
+ --canvas:light-dark(#f7f7f5,#151618);--surface:light-dark(#fff,#1c1e21);
+ --rail:light-dark(#edeeec,#1a1b1d);--text:light-dark(#202124,#f2f3f5);
+ --muted:light-dark(#555d66,#adb4be);--line:light-dark(#dadeda,#363a42);
+ --accent:light-dark(#304bc5,#aebbff);--on-accent:light-dark(#fff,#151d40);
+ --accent-soft:light-dark(#e8ecfc,#273050);--quiet:light-dark(#f2f3f0,#24262a);
+ --status:light-dark(#20624c,#8fdab8);--status-soft:light-dark(#e5f2eb,#233c32);
+ --caution:light-dark(#775012,#f2c075);--caution-soft:light-dark(#f5eedf,#3a3022);
+ --shadow:light-dark(0 1px 2px #22252c0c,0 1px 2px #0005);
+ --step:4px;--gap:24px;--radius:8px;--panel-radius:12px;--rail-width:220px;
+ --sans:Manrope,system-ui,sans-serif;--serif:"Instrument Serif",Georgia,serif;
+ font:500 14px/1.55 var(--sans);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}

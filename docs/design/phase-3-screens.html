@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>LocalInferenceLab · Phase 3 Design Review</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/screens.css">
+</head>
+<body>
+<svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-lab" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7L5 18a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-8V3M8 15h8"/><path d="M10 18h.01m4-1h.01"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+<symbol id="i-compare" viewBox="0 0 24 24"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 8v4h4m5-5v5l3 2"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" style="fill:var(--rail)"/><circle cx="15" cy="12" r="2" style="fill:var(--rail)"/><circle cx="8" cy="18" r="2" style="fill:var(--rail)"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 3v3m6-3v3m-6 12v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/></symbol>
+<symbol id="i-model" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15a8.5 8.5 0 0 1-11-11 8.5 8.5 0 1 0 11 11z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-5-5 5 5-5 5"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/></symbol>
+<symbol id="i-writing" viewBox="0 0 24 24"><path d="m4 20 4.5-1 11-11-3.5-3.5-11 11zM14 6l4 4"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h7v15H5a2 2 0 0 0-2 1V6a2 2 0 0 1 1-2zm16 0h-7v15h6a2 2 0 0 1 2 1V6a2 2 0 0 0-1-2z"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8z"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+</svg>
+<a href="#content" class="skip">Skip to Content</a>
+<div class="app">
+<aside class="rail">
+  <div class="identity"><span class="logo"><svg aria-hidden="true"><use href="#i-lab"/></svg></span><div><div class="identity-name">LocalInferenceLab</div><div class="identity-meta">Local Workspace</div></div></div>
+  <div class="rail-section">Workspace</div>
+  <nav class="nav" aria-label="Workspace">
+    <a class="nav-entry" href="#overview"><svg aria-hidden="true"><use href="#i-home"/></svg>Overview</a>
+    <a class="nav-entry" href="#finder"><svg aria-hidden="true"><use href="#i-search"/></svg>Model Finder</a>
+    <a class="nav-entry" href="#lab"><svg aria-hidden="true"><use href="#i-lab"/></svg>Benchmark Lab</a>
+    <a class="nav-entry" href="#result"><svg aria-hidden="true"><use href="#i-history"/></svg>Run Detail</a>
+    <span class="nav-entry hide-narrow" aria-disabled="true"><svg aria-hidden="true"><use href="#i-compare"/></svg>Compare</span>
+    <span class="nav-entry hide-narrow" aria-disabled="true"><svg aria-hidden="true"><use href="#i-history"/></svg>History</span>
+    <span class="nav-entry hide-narrow" aria-disabled="true"><svg aria-hidden="true"><use href="#i-settings"/></svg>Settings</span>
+  </nav>
+  <div class="rail-bottom"><div class="rail-state"><span class="dot" style="color:var(--status)"></span><strong>Ollama Ready</strong></div><p class="rail-note">Example connection</p></div>
+</aside>
+<div class="main-column">
+<header class="topbar"><div class="crumb"><span class="soft">Workspace</span><svg aria-hidden="true"><use href="#i-chevron"/></svg><span class="crumb-name" id="crumb">Overview</span></div><div class="toolbar"><span class="preview-label">Design Review</span><div class="theme-switch" role="group" aria-label="Theme">
+<button type="button" data-theme-choice="light" aria-label="Light Theme" aria-pressed="false"><svg aria-hidden="true"><use href="#i-sun"/></svg></button>
+<button type="button" data-theme-choice="dark" aria-label="Dark Theme" aria-pressed="false"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
+</div></div></header>
+<main class="workspace" id="content" tabindex="-1">
+
+<section data-screen="overview" data-title="Overview">
+  <div class="panel hero"><div><p class="kicker">Local Workspace</p><h1>Find the right model.</h1><p class="sub">Discover a fit for the work in mind, then see how it runs on this machine.</p>
+  <div class="actions"><a class="btn primary" href="#finder"><svg aria-hidden="true"><use href="#i-search"/></svg>Find a Model</a><a class="btn ghost" href="#lab">Start Benchmark<svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div>
+  <div class="hero-scene" aria-hidden="true"><svg viewBox="0 0 220 150">
+    <rect class="soft-fill" x="53" y="21" width="116" height="108" rx="14"/><rect class="subtle" x="41" y="10" width="139" height="130" rx="21"/>
+    <path class="subtle" d="M8 47h32m140 0h31M8 103h32m140 0h31M28 47v-8m166 64v8M41 75H21m159 0h20"/>
+    <path d="m110 42 32 17-32 17-32-17zM78 71l32 17 32-17m-64 13 32 17 32-17"/>
+    <circle cx="8" cy="47" r="3"/><circle cx="211" cy="103" r="3"/>
+  </svg></div></div>
+  <div class="grid space-top">
+  <div class="panel pad"><div class="section-head"><div><h2>Recent Experiments</h2><p class="soft small">Open a run to inspect its measurements.</p></div><span class="chip quiet">1 Saved Run</span></div>
+    <div class="list-row"><div class="cell-main"><span class="iconbox"><svg aria-hidden="true"><use href="#i-lab"/></svg></span><div><h3>Quick Check V1</h3><p class="soft small">smollm2:135m · Linux CPU</p></div></div><a href="#result" class="btn">Open Run<svg aria-hidden="true"><use href="#i-chevron"/></svg></a></div>
+    <div class="list-row small"><span class="soft">Measured trials</span><strong class="tabular">9 of 9</strong></div>
+  </div>
+  <div class="panel pad"><div class="section-head"><div><h2>System Readiness</h2><p class="soft small">Example setup state</p></div><span class="chip good"><i class="dot"></i>Ready</span></div>
+    <div class="list-row"><div class="cell-main"><span class="iconbox smallbox"><svg aria-hidden="true"><use href="#i-cpu"/></svg></span><div><h3>Hardware</h3><p class="soft small">CPU and memory detected</p></div></div></div>
+    <div class="list-row"><div class="cell-main"><span class="iconbox smallbox"><svg aria-hidden="true"><use href="#i-model"/></svg></span><div><h3>Ollama</h3><p class="soft small">One installed model</p></div></div><span class="chip quiet">Local</span></div>
+  </div>
+  </div>
+</section>
+
+<section data-screen="finder" data-title="Model Finder" hidden>
+  <div class="screen-head"><div><p class="kicker">Discover</p><h1>Model Finder</h1><p class="sub">Choose a purpose to see which local models may fit the machine.</p></div></div>
+  <div class="collection"><h2>What will the model help with?</h2><div class="pills" role="group" aria-label="Example Model Purpose">
+    <button type="button" data-purpose="Everyday Assistance" aria-pressed="true"><svg aria-hidden="true"><use href="#i-bolt"/></svg>Everyday</button>
+    <button type="button" data-purpose="Coding" aria-pressed="false"><svg aria-hidden="true"><use href="#i-code"/></svg>Coding</button>
+    <button type="button" data-purpose="Writing" aria-pressed="false"><svg aria-hidden="true"><use href="#i-writing"/></svg>Writing</button>
+    <button type="button" data-purpose="Research" aria-pressed="false"><svg aria-hidden="true"><use href="#i-book"/></svg>Research</button>
+    <button type="button" data-purpose="Reasoning" aria-pressed="false"><svg aria-hidden="true"><use href="#i-lab"/></svg>Reasoning</button>
+  </div></div>
+  <div class="info-strip" role="note"><div class="cell-main"><svg aria-hidden="true"><use href="#i-info"/></svg><div><strong>Hardware fit is estimated</strong><p class="small soft">Speed and quality are unknown until measured for a workload.</p></div></div><span class="chip quiet">Example Estimates</span></div>
+  <div class="section-head space-top"><div><h2>Suggested Fits</h2><p class="soft small" id="finder-purpose">Example candidates for Everyday Assistance.</p></div><span class="small soft">2 Models</span></div>
+  <div class="panel finder-list">
+    <div class="finder-row"><div class="cell-main"><span class="iconbox"><svg aria-hidden="true"><use href="#i-model"/></svg></span><div><h3>SmolLM2 135M</h3><p class="small soft">F16 · Installed</p></div></div>
+    <div><span class="chip good"><i class="dot"></i>Compatible</span><p class="small soft">Small model. Leaves room for a longer context in the example setup.</p><details><summary class="small">Fit and Evidence</summary><p class="small soft">Model size is known. Fit includes estimated context memory and runtime overhead.</p></details></div>
+    <a class="btn primary" href="#lab"><svg aria-hidden="true"><use href="#i-play"/></svg>Quick Check</a></div>
+    <div class="finder-row"><div class="cell-main"><span class="iconbox"><svg aria-hidden="true"><use href="#i-model"/></svg></span><div><h3>Larger Model Variant</h3><p class="small soft">Q4 · Example Catalogue Entry</p></div></div>
+    <div><span class="chip warn"><i class="dot"></i>Potentially Limited</span><p class="small soft">May need lower context or CPU offload.</p><details><summary class="small">Download Details</summary><p class="small soft">The release flow checks disk space and confirms the tag before a pull.</p></details></div>
+    <span class="chip quiet">Download Preview</span></div>
+  </div>
+</section>
+
+<section data-screen="lab" data-title="Benchmark Lab" hidden>
+  <div class="screen-head"><div><p class="kicker">Experiment Setup</p><h1>Benchmark Lab</h1><p class="sub">Choose a workload and run it against an installed model.</p></div><span class="chip good"><i class="dot"></i>Example Runtime Ready</span></div>
+  <div class="grid">
+  <div class="panel pad"><div class="section-head"><div><h2>Run Configuration</h2><p class="small soft">The preset defines the prompts and repeat policy.</p></div></div>
+    <label class="field"><b>Installed Model</b><select><option>smollm2:135m · F16</option></select></label>
+    <div class="preset-block" role="group" aria-label="Workload"><p class="label">Workload</p>
+      <label class="preset"><input type="radio" name="preset" value="quick" checked><span><strong>Quick Check V1</strong><br><span class="small soft">Three short tasks with measured repeats</span></span><svg aria-hidden="true"><use href="#i-bolt"/></svg></label>
+      <label class="preset"><input type="radio" name="preset" value="custom"><span><strong>Custom Prompts</strong><br><span class="small soft">Import a prompt file in the app</span></span><svg aria-hidden="true"><use href="#i-writing"/></svg></label>
+    </div>
+    <details class="advanced"><summary>Advanced Settings</summary><div class="advanced-grid"><label class="field"><b>Context Length</b><input type="number" value="2048"></label><label class="field"><b>Output Token Limit</b><input type="number" value="128"></label><label class="field"><b>Measured Repeats</b><input type="number" value="3" id="repeats" min="1" max="20"></label><label class="field"><b>Seed</b><input type="number" value="0"></label><label class="field"><b>Temperature</b><input type="number" value="0" step=".1"></label></div></details>
+  </div>
+  <div class="panel plan"><div class="cell-main"><span class="iconbox"><svg aria-hidden="true"><use href="#i-lab"/></svg></span><div><h2>Experiment Plan</h2><p class="small soft">Trials run one at a time.</p></div></div>
+    <dl class="tabular"><div><dt>Prompts</dt><dd id="prompt-count">3</dd></div><div><dt>Warm-ups</dt><dd id="warmup-count">3</dd></div><div><dt>Measured Trials</dt><dd id="measured-count">9</dd></div><div><dt>Total Trials</dt><dd id="total-count">12</dd></div></dl>
+    <a href="#result" class="btn primary"><svg aria-hidden="true"><use href="#i-play"/></svg>Preview Run Result</a><p class="micro soft">This preview shows a saved example. It does not run Ollama.</p></div>
+  </div>
+  <div class="notice space-top"><svg aria-hidden="true"><use href="#i-info"/></svg><p class="small">Warm-ups are included in the trial log and excluded from the measurement summary.</p></div>
+</section>
+
+<section data-screen="result" data-title="Run Detail" hidden>
+  <div class="screen-head result-header"><div><p class="kicker">Measured Experiment</p><h1>Quick Check V1</h1><div class="statusline"><span class="chip good"><i class="dot"></i>Complete</span><span class="small soft">smollm2:135m · F16 · Linux CPU</span></div></div><div class="actions"><span class="chip quiet"><svg aria-hidden="true" style="width:14px;height:14px"><use href="#i-download"/></svg>Report Preview</span></div></div>
+  <div class="panel metric-strip">
+    <div class="metric"><p class="small soft">Run-Wide Median</p><b>2.38 <small>s</small></b><p class="micro soft">Across three different prompts</p></div>
+    <div class="metric"><p class="small soft">Measured Trials</p><b>9 <small>/ 9</small></b><p class="micro soft">Three warm-ups excluded</p></div>
+    <div class="metric"><p class="small soft">Slowest Trial</p><b>41.96 <small>s</small></b><p class="micro soft">Prompt 3 · output cap reached</p></div>
+  </div>
+  <div class="result-tabs" role="tablist" aria-label="Result Views">
+    <button type="button" role="tab" id="tab-summary" aria-controls="pane-summary" data-result-tab="summary" aria-selected="true">Summary</button>
+    <button type="button" role="tab" id="tab-trials" aria-controls="pane-trials" data-result-tab="trials" aria-selected="false" tabindex="-1">Trials</button>
+    <button type="button" role="tab" id="tab-conditions" aria-controls="pane-conditions" data-result-tab="conditions" aria-selected="false" tabindex="-1">Conditions</button>
+  </div>
+  <div class="result-pane panel pad" id="pane-summary" data-result-pane="summary" role="tabpanel" aria-labelledby="tab-summary">
+    <div class="section-head"><div><h2>Elapsed Time by Prompt</h2><p class="small soft">A common scale keeps the slow trial in view.</p></div><span class="chip quiet">Observed Data</span></div>
+    <div class="chart-box"><div aria-hidden="true"><div class="chart-label"><span><i class="legend-point"></i>Median</span><span><i class="legend-line"></i>Range</span></div>
+      <div class="plot-row"><span>Prompt 1</span><span class="track" style="--lo:3.62%;--mid:5.28%;--hi:5.46%"><i class="range"></i><i class="marker"></i></span><strong class="tabular">2.38 s</strong></div>
+      <div class="plot-row"><span>Prompt 2</span><span class="track" style="--lo:1.36%;--mid:1.73%;--hi:1.93%"><i class="range"></i><i class="marker"></i></span><strong class="tabular">0.78 s</strong></div>
+      <div class="plot-row"><span>Prompt 3</span><span class="track" style="--lo:33.52%;--mid:36.46%;--hi:93.25%"><i class="range"></i><i class="marker"></i></span><strong class="tabular">16.41 s</strong></div>
+      <div class="scale"><span style="--tick:0%">0</span><span style="--tick:22.22%">10</span><span style="--tick:44.44%">20</span><span style="--tick:66.67%">30</span><span style="--tick:88.89%">40</span><span style="--tick:100%">45 s</span></div>
+    </div><div class="chart-aside"><h3>What Varied</h3><p class="small soft">Prompt 3 ranged from 15.08 to 41.96 s at 128 output tokens. Backend generation accounted for nearly all of the slowest trial.</p></div></div>
+    <details class="data-disclosure"><summary class="small">Show Chart Data</summary><div class="scroll" tabindex="0" role="region" aria-label="Elapsed Time Data"><table><thead><tr><th scope="col">Prompt</th><th scope="col">Median</th><th scope="col">Range</th><th scope="col">Output Tokens</th></tr></thead><tbody><tr><th scope="row">1</th><td>2.38 s</td><td>1.63–2.46 s</td><td>52</td></tr><tr><th scope="row">2</th><td>0.78 s</td><td>0.61–0.87 s</td><td>21</td></tr><tr><th scope="row">3</th><td>16.41 s</td><td>15.08–41.96 s</td><td>128</td></tr></tbody></table></div></details>
+  </div>
+  <div class="result-pane panel pad" id="pane-trials" data-result-pane="trials" role="tabpanel" aria-labelledby="tab-trials" hidden>
+    <div class="section-head"><div><h2>Measured Trials</h2><p class="small soft">Prompt 3 example. First output records the first observed stream frame with text.</p></div></div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Prompt Three Trials"><table><thead><tr><th scope="col">Trial</th><th scope="col">Elapsed</th><th scope="col">First Output</th><th scope="col">Generation</th></tr></thead><tbody><tr><th scope="row">1</th><td>41.964 s</td><td>63 ms</td><td>3.06 tokens/s</td></tr><tr><th scope="row">2</th><td>16.408 s</td><td>263 ms</td><td>7.93 tokens/s</td></tr><tr><th scope="row">3</th><td>15.083 s</td><td>132 ms</td><td>8.57 tokens/s</td></tr></tbody></table></div>
+  </div>
+  <div class="result-pane panel pad" id="pane-conditions" data-result-pane="conditions" role="tabpanel" aria-labelledby="tab-conditions" hidden>
+    <div class="section-head"><div><h2>Run Conditions</h2><p class="small soft">Ollama 0.40.25 · model digest matched before and after.</p></div></div><div class="list-row"><span>Requested Context</span><strong>2048</strong></div><div class="list-row"><span>Cache State</span><span class="chip warn">Uncontrolled</span></div><div class="list-row"><span>Verified Cold Start</span><span class="chip quiet">Unavailable</span></div><div class="list-row"><span>Power and Energy</span><span class="chip quiet">Unavailable</span></div>
+  </div>
+</section>
+</main>
+</div>
+</div>
+<script>
+const screens = [...document.querySelectorAll("[data-screen]")];
+const nav = [...document.querySelectorAll("nav a")];
+const themeButtons = [...document.querySelectorAll("[data-theme-choice]")];
+const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  for (const button of themeButtons) button.setAttribute("aria-pressed", String(button.dataset.themeChoice === theme));
+}
+setTheme(systemTheme.matches ? "dark" : "light");
+themeButtons.forEach(button => button.addEventListener("click", () => setTheme(button.dataset.themeChoice)));
+function show(moveFocus = false) {
+  if (location.hash === "#content") return;
+  const selected = screens.find(screen => "#" + screen.dataset.screen === location.hash) || screens[0];
+  for (const screen of screens) screen.hidden = screen !== selected;
+  for (const link of nav) {
+    if (link.hash === "#" + selected.dataset.screen) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  document.getElementById("crumb").textContent = selected.dataset.title;
+  if (moveFocus) document.getElementById("content").focus();
+}
+window.addEventListener("hashchange", () => show(true));
+show();
+const purposeButtons = [...document.querySelectorAll("[data-purpose]")];
+purposeButtons.forEach(button => button.addEventListener("click", () => {
+  for (const item of purposeButtons) item.setAttribute("aria-pressed", String(item === button));
+  document.getElementById("finder-purpose").textContent = "Example candidates for " + button.dataset.purpose + ".";
+}));
+function updatePlan() {
+  const preset = document.querySelector("input[name=preset]:checked").value;
+  const repeats = document.getElementById("repeats").valueAsNumber;
+  const known = preset === "quick" && repeats >= 1 && repeats <= 20;
+  const counts = {"prompt-count":3,"warmup-count":3,"measured-count":3 * repeats,"total-count":3 * (repeats + 1)};
+  for (const [id, value] of Object.entries(counts)) document.getElementById(id).textContent = known ? value : "—";
+}
+document.querySelectorAll("input[name=preset], #repeats").forEach(input => input.addEventListener("input", updatePlan));
+const resultTabs = [...document.querySelectorAll("[data-result-tab]")];
+function showResult(active, moveFocus = false) {
+  for (const tab of resultTabs) {
+    tab.setAttribute("aria-selected", String(tab === active));
+    tab.tabIndex = tab === active ? 0 : -1;
+  }
+  for (const pane of document.querySelectorAll("[data-result-pane]")) pane.hidden = pane.dataset.resultPane !== active.dataset.resultTab;
+  if (moveFocus) active.focus();
+}
+resultTabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => showResult(tab));
+  tab.addEventListener("keydown", event => {
+    const positions = {ArrowLeft:(index+2)%3, ArrowRight:(index+1)%3, Home:0, End:2};
+    if (event.key in positions) {
+      event.preventDefault();
+      showResult(resultTabs[positions[event.key]], true);
+    }
+  });
+});
+</script>
+</body>
+</html>

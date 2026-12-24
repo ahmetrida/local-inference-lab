@@ -13,6 +13,7 @@ The CLI validates a preset or custom workload and checks resource limits. The sh
 | `presets` and `metrics` | Immutable prompt sets with versioned IDs and fingerprints. Summaries and backend throughput. |
 | `history` | Versioned SQLite records, active job lease, cancellation requests, recovery and deletion. |
 | `reports` | JSON, CSV, and standalone HTML publication. |
+| `comparison` | Per-prompt matched observations and descriptive deltas with explicit blockers. |
 
 ## Measurement and Compatibility
 
@@ -30,4 +31,4 @@ History never stores raw prompts or generated text in this phase. Output opt-in 
 
 ## Phase 3 Boundary
 
-The next approved phase would connect the same services to the app shell and comparison workflow. [Graphical Setup](GRAPHICAL-SETUP.md) defines the later launcher lifecycle and frontend design approval gate.
+The CLI can compare two saved runs with `history compare FIRST_ID SECOND_ID`. It aligns workloads by fingerprint and successful trials by prompt and repeat. A metric needs at least three paired values and matching applicable conditions for a descriptive delta. See [Benchmark Variability](validation/BENCHMARK-VARIABILITY.md) for limits. The browser shell awaits [design approval](design/PHASE-3.md). [Graphical Setup](GRAPHICAL-SETUP.md) defines the later launcher lifecycle and frontend design approval gate.

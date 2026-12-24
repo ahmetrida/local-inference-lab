@@ -54,6 +54,7 @@ localinferencelab presets
 localinferencelab run --model MODEL --preset quick-check-v1
 localinferencelab history list
 localinferencelab history show RUN_ID
+localinferencelab history compare FIRST_ID SECOND_ID
 localinferencelab history export RUN_ID --output result.html
 ```
 
@@ -71,7 +72,7 @@ See [Security and Privacy](docs/SECURITY.md), [Architecture](docs/ARCHITECTURE.m
 python -m unittest discover -s tests
 ```
 
-The graphical interface and model comparison are planned work. Other inference engines remain outside V1.
+The graphical interface is planned work. See [Project Records](docs/INDEX.md) for designs and validation evidence. Other inference engines remain outside V1.
 
 ## License
 
