@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Benchmark Lab{% endblock %}
+{% block content %}
+<div class="screen-head"><div><p class="kicker">Experiment Setup</p><h1>Benchmark Lab</h1><p class="sub">Choose a workload and run it against an installed model.</p></div>{% if installed %}<span class="chip good"><i class="dot"></i>Runtime Ready</span>{% endif %}</div>
+{% if error or unavailable %}<p class="notice" role="alert">{{ error or unavailable }}</p>{% endif %}
+<form class="grid" method="post" enctype="multipart/form-data" data-lab-form>
+  <input type="hidden" name="csrf" value="{{ csrf() }}">
+  <section class="panel pad"><div class="section-head"><div><h2>Run Configuration</h2><p class="small soft">The preset defines the prompts and repeat policy.</p></div></div>
+  <label class="field"><b>Installed Model</b><select name="model" required>{% for model in installed %}<option{% if model == selected %} selected{% endif %}>{{ model }}</option>{% else %}<option value="">No installed models</option>{% endfor %}</select></label>
+  <div class="preset-block" role="group" aria-label="Workload"><p class="label">Workload</p>
+    {% for key,preset in presets.items() %}<label class="preset"><input type="radio" name="preset" value="{{ key }}" data-prompts="{{ preset.prompts|length }}"{% if loop.first %} checked{% endif %}><span><strong>{{ preset.label }}</strong><br><span class="small soft">{{ preset.prompts|length }} short tasks with measured repeats</span></span>{{ icon('bolt') }}</label>{% endfor %}
+    <label class="preset"><input type="radio" name="preset" value="custom"><span><strong>Custom Prompts</strong><br><span class="small soft">Use a JSON array of prompts</span></span>{{ icon('writing') }}</label>
+    <label class="field" data-custom-field><b>Custom Prompt File</b><input type="file" name="prompts" accept=".json,application/json"></label>
+  </div>
+  <details class="advanced"><summary>Advanced Settings</summary><div class="advanced-grid">
+    <label class="field"><b>Context Length</b><input name="context_length" type="number" placeholder="Ollama default" min="256" max="32768"></label>
+    <label class="field"><b>Output Token Limit</b><input name="output_tokens" type="number" value="128" min="1" max="2048"></label>
+    <label class="field"><b>Measured Repeats</b><input name="repeats" type="number" value="3" min="1" max="20"></label>
+    <label class="field"><b>Seed</b><input name="seed" type="number" value="0" min="-1" max="2147483647"></label>
+    <label class="field"><b>Temperature</b><input name="temperature" type="number" value="0" min="0" max="2" step="any"></label>
+  </div></details>
+  </section>
+  <section class="panel plan"><div class="cell-main"><span class="iconbox">{{ icon('lab') }}</span><div><h2>Experiment Plan</h2><p class="small soft">Trials run one at a time.</p></div></div>
+    <dl class="tabular"><div><dt>Prompts</dt><dd data-plan-prompts>3</dd></div><div><dt>Warm-ups</dt><dd data-plan-warmups>3</dd></div><div><dt>Measured Trials</dt><dd data-plan-measured>9</dd></div><div><dt>Total Trials</dt><dd data-plan-total>12</dd></div></dl>
+    <button type="submit" class="btn primary"{% if not installed or active_job %} disabled{% endif %}>{{ icon('play') }}Run Benchmark</button>
+    {% if active_job %}<p class="micro"><a href="{{ url_for('job', key=active_job) }}">Open the active run</a></p>{% endif %}
+  </section>
+</form>
+<div class="notice space-top">{{ icon('info') }}<p class="small">Warm-ups appear in the trial log and are excluded from measurement summaries.</p></div>
+{% endblock %}

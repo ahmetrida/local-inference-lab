@@ -103,6 +103,8 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("models", help="List installed local Ollama models")
     commands.add_parser("presets", help="List built-in benchmark presets")
+    serve = commands.add_parser("serve", help="Start the loopback browser workspace")
+    serve.add_argument("--port", type=int, default=8765)
 
     experiment = commands.add_parser("run", help="Run a controlled experiment")
     experiment.add_argument("--model", required=True)
@@ -137,6 +139,14 @@ def main() -> int:
     try:
         if args.command == "models":
             print("\n".join(models()))
+        elif args.command == "serve":
+            try:
+                from .workspace import serve_local
+            except ModuleNotFoundError as exc:
+                if exc.name not in ("flask", "waitress"):
+                    raise
+                raise RuntimeError("From the checkout, install the web extra with: python -m pip install '.[web]'") from exc
+            serve_local(args.history_db or default_history_path(), args.port)
         elif args.command == "presets":
             for key, preset in PRESETS.items():
                 print(f"{key}\t{preset.label}")

@@ -111,6 +111,18 @@ def _write_html(report: dict, file: TextIO) -> None:
 """)
 
 
+def write_report(report: dict, file: TextIO, kind: str) -> None:
+    if kind == "json":
+        json.dump(report, file, indent=2, ensure_ascii=True, allow_nan=False)
+        file.write("\n")
+    elif kind == "csv":
+        _write_csv(report, file)
+    elif kind == "html":
+        _write_html(report, file)
+    else:
+        raise ValueError("Unsupported report format")
+
+
 def save_report(
     report: dict, path: Path, kind: str, *, overwrite: bool = False, input_path: Path | None = None
 ) -> None:
@@ -123,13 +135,7 @@ def save_report(
             mode="w", newline="", encoding="utf-8", dir=path.parent, prefix=".lilab-", delete=False
         ) as file:
             temporary_path = Path(file.name)
-            if kind == "json":
-                json.dump(report, file, indent=2, ensure_ascii=True, allow_nan=False)
-                file.write("\n")
-            elif kind == "csv":
-                _write_csv(report, file)
-            else:
-                _write_html(report, file)
+            write_report(report, file, kind)
         check_output_path(path, overwrite=overwrite, input_path=input_path)
         if overwrite:
             os.replace(temporary_path, path)

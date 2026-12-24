@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block content %}
+<div class="screen-head"><div><p class="kicker">Experiments</p><h1>History</h1><p class="sub">Reopen completed, partial, and interrupted experiments.</p></div><a class="btn" href="{{ url_for('compare_view') }}">{{ icon('compare') }}Compare Runs</a></div>
+<form class="actions space-top" method="get"><label>Status <select name="status"><option value="">All Runs</option>{% for option in ['complete','running','failed','cancelled','interrupted'] %}<option value="{{ option }}"{% if status == option %} selected{% endif %}>{{ option|title }}</option>{% endfor %}</select></label><button class="btn" type="submit">Filter</button></form>
+<section class="panel pad space-top">
+{% for item in runs %}<div class="list-row"><div class="cell-main"><span class="iconbox">{{ icon('history') }}</span><div><h3>{{ item.model }}</h3><p class="small soft">{{ item.created_at[:16]|replace("T"," ") }} UTC</p></div></div><div class="actions">{{ run_status(item.status) }}<a class="btn" href="{{ url_for('run_detail', run_id=item.run_id) }}">Open Run</a></div></div>
+{% else %}<p class="small soft">No runs match this view.</p><a href="{{ url_for('lab') }}">Open Benchmark Lab</a>{% endfor %}
+</section>
+{% endblock %}

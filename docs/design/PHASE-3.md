@@ -1,8 +1,8 @@
 # Phase 3 GUI Review
 
-Status: The visual direction is approved. Final Petrol Teal refinements await approval before frontend implementation.
+Status: The final Petrol Teal designs were approved and merged in [PR 1](https://github.com/ahmetrida/local-inference-lab/pull/1).
 
-[Final Review Designs](phase-3-screens.html) · [Design Tokens](assets/tokens.css) · [Component Styles](assets/screens.css) · [Rejected First Draft](phase-3-v1-rejected.html)
+[Final Review Designs](phase-3-screens.html) · [Design Tokens](../../src/localinferencelab/workspace/static/tokens.css) · [Component Styles](../../src/localinferencelab/workspace/static/screens.css) · [Rejected First Draft](phase-3-v1-rejected.html)
 
 The review contains Overview, Model Finder, Benchmark Lab and Run Detail in light and dark themes. The prior high-fidelity version remains in Git at `0ae6ef1`. It is a standalone design study with local font assets. It does not execute jobs, connect to Ollama, or store data. Run Detail uses sanitised observations from the [Linux CPU run](../validation/BENCHMARK-VARIABILITY.md). Recommendations and setup readiness are labelled examples.
 
@@ -31,15 +31,15 @@ The first four visual targets are the approval scope. Setup, active run, Compare
 
 ## Tokens and Components
 
-Instrument Serif is reserved for page and feature headings. Manrope is used for navigation, body copy, controls and tabular metrics. Both are bundled as Latin WOFF2 with their [Instrument Serif](assets/instrument-serif-OFL.txt) and [Manrope](assets/manrope-OFL.txt) licences. Asset sources are Google Fonts.
+Instrument Serif is reserved for page and feature headings. Manrope is used for navigation, body copy, controls and tabular metrics. Both are bundled as Latin WOFF2 with their [Instrument Serif](../../src/localinferencelab/workspace/static/instrument-serif-OFL.txt) and [Manrope](../../src/localinferencelab/workspace/static/manrope-OFL.txt) licences. Asset sources are Google Fonts.
 
 Use neutral canvas and surface tokens with Petrol Teal (`#176B70` light, `#79D5CE` dark). The CSS uses a four-pixel spacing base, 12–14 px corners for primary controls, and 20 px corners for grouped surfaces. The component vocabulary is rail entry, toolbar, icon tile, primary and secondary buttons, status chip, grouped row, segmented purpose control, field, evidence disclosure, run summary, metric strip, and chart with a data table.
 
 Keep a visible focus indicator, labelled controls and regions, accessible chart data, and keyboard-operable tabs. Below 880 px, the rail becomes a compact top row. At narrow widths, sections reflow and scale labels simplify. The final frontend still requires the approved WCAG AA, zoom, keyboard and runtime gates.
 
-## After Design Approval
+## Implemented Workspace
 
-Connect the approved system to the loopback browser shell in slices. Use the existing runner, lease, history, comparison service and reports. Complete mutation and origin checks before running the server. Verify keyboard and responsive paths, compare two actual runs, and record Windows hardware and offline checks separately.
+The loopback browser workspace shares the runner, lease, history, comparison service and reports. [Run the Workspace](../WORKSPACE.md). Model Finder currently shows installed models. Catalogue recommendations, downloads, and the native launcher remain in Phase 4. Windows GPU and offline validation remain separate release gates.
 
 ## Review Validation
 

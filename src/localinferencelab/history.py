@@ -72,7 +72,7 @@ class History:
     def _recover(db) -> None:
         db.execute(
             "UPDATE runs SET status = 'interrupted', error = ? WHERE status = 'running' AND heartbeat < ?",
-            ("Experiment heartbeat expired.", time.time() - STALE_SECONDS),
+            ("The workspace or runner stopped reporting progress. Saved trials remain available.", time.time() - STALE_SECONDS),
         )
 
     def start(self, report: dict) -> str:
@@ -162,6 +162,30 @@ class History:
             )
             if changed.rowcount != 1:
                 raise ValueError("No active experiment with that ID")
+
+    def active_run_id(self) -> str | None:
+        with self._connect(write=True) as db:
+            self._recover(db)
+            row = db.execute("SELECT id FROM runs WHERE status = 'running'").fetchone()
+        return row[0] if row else None
+
+    def job_state(self, run_id: str) -> dict | None:
+        with self._connect(write=True) as db:
+            self._recover(db)
+            row = db.execute(
+                """SELECT status, error, cancel_requested, report,
+                          (SELECT COUNT(*) FROM trials WHERE run_id = runs.id)
+                   FROM runs WHERE id = ?""", (run_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        status, error, cancel_requested, data, count = row
+        report = json.loads(data)
+        return {
+            "id": run_id, "run_id": run_id, "status": status, "finished": status != "running",
+            "error": error, "cancel_requested": bool(cancel_requested),
+            "total": report["prompt_count"] * (report["repeats"] + 1), "saved": count,
+        }
 
     def list(self, limit: int = 50) -> list[dict]:
         if not 1 <= limit <= 1000:

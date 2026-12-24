@@ -34,6 +34,10 @@ def read_prompt_file(path: Path) -> tuple[list[str], bytes]:
         if not stat.S_ISREG(os.fstat(file.fileno()).st_mode):
             raise ValueError("Prompt input must be a regular file")
         raw = file.read(MAX_PROMPT_FILE_BYTES + 1)
+    return parse_prompt_input(raw), raw
+
+
+def parse_prompt_input(raw: bytes) -> list[str]:
     if len(raw) > MAX_PROMPT_FILE_BYTES:
         raise ValueError("Prompt file exceeds 1 MiB")
     try:
@@ -41,7 +45,7 @@ def read_prompt_file(path: Path) -> tuple[list[str], bytes]:
     except (ValueError, RecursionError) as exc:
         raise ValueError("Prompt file must be valid JSON") from exc
     validate_prompts(items)
-    return items, raw
+    return items
 
 
 def check_output_path(path: Path, *, overwrite: bool, input_path: Path | None = None) -> None:

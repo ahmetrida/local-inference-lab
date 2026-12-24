@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}Workspace{% endblock %} · LocalInferenceLab</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='screens.css') }}">
+<script src="{{ url_for('static', filename='workspace.js') }}" defer></script>
+</head>
+<body>
+{% include "icons.html" %}
+{% macro icon(name) %}<svg aria-hidden="true"><use href="#i-{{ name }}"/></svg>{% endmacro %}
+{% macro run_status(label) %}<span class="chip {{ 'good' if label == 'complete' else 'warn' if label == 'failed' or label == 'interrupted' else 'quiet' }}">{{ label|title }}</span>{% endmacro %}
+<a href="#content" class="skip">Skip to Content</a>
+<div class="app">
+<aside class="rail">
+  <div class="identity"><span class="logo">{{ icon("lab") }}</span><div><div class="identity-name">LocalInferenceLab</div><div class="identity-meta">Local Workspace</div></div></div>
+  <div class="rail-section">Workspace</div>
+  <nav class="nav" aria-label="Workspace">
+  {% for name, endpoint, label, symbol in [('overview','overview','Overview','home'),('finder','finder','Model Finder','search'),('lab','lab','Benchmark Lab','lab'),('compare','compare_view','Compare','compare'),('history','runs','History','history'),('settings','settings','Settings','settings')] %}
+    <a class="nav-entry" href="{{ url_for(endpoint) }}"{% if screen == name %} aria-current="page"{% elif (screen == 'result' and name == 'history') or (screen == 'job' and name == 'lab') %} data-context{% endif %}>{{ icon(symbol) }}{{ label }}</a>
+  {% endfor %}
+  </nav>
+  {% if active_job %}
+  <div class="run-nav"><a class="nav-entry" href="{{ url_for('job', key=active_job) }}">{{ icon('bolt') }}Active Run</a></div>
+  {% endif %}
+  <div class="rail-bottom"><div class="rail-state"><span class="dot"></span><strong>Local Workspace</strong></div><p class="rail-note">History stays on this device.</p></div>
+</aside>
+<div class="main-column">
+<header class="topbar"><div class="crumb"><span class="soft">Workspace</span>{{ icon("chevron") }}<span class="crumb-name">{{ self.title() }}</span></div><div class="toolbar"><div class="theme-switch" role="group" aria-label="Theme">
+<button type="button" data-theme-choice="light" aria-label="Light Theme" aria-pressed="false">{{ icon("sun") }}</button>
+<button type="button" data-theme-choice="dark" aria-label="Dark Theme" aria-pressed="false">{{ icon("moon") }}</button>
+</div></div></header>
+<main class="workspace" id="content" tabindex="-1">{% block content %}{% endblock %}</main>
+</div></div>
+</body>
+</html>

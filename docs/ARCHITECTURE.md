@@ -2,7 +2,7 @@
 
 ## Current Flow
 
-The CLI validates a preset or custom workload and checks resource limits. The shared runner resolves the model and Ollama version, streams each trial, and persists outcomes. One experiment runs at a time per history database. The runner and history services are available to a future graphical interface.
+The CLI validates a preset or custom workload and checks resource limits. The shared runner resolves the model and Ollama version, streams each trial, and persists outcomes. One experiment runs at a time per history database. The CLI and loopback browser workspace use the same runner and history services.
 
 | Module | Responsibility |
 | --- | --- |
@@ -31,4 +31,4 @@ History never stores raw prompts or generated text in this phase. Output opt-in 
 
 ## Phase 3 Boundary
 
-The CLI can compare two saved runs with `history compare FIRST_ID SECOND_ID`. It aligns workloads by fingerprint and successful trials by prompt and repeat. A metric needs at least three paired values and matching applicable conditions for a descriptive delta. See [Benchmark Variability](validation/BENCHMARK-VARIABILITY.md) for limits. The browser shell awaits [design approval](design/PHASE-3.md). [Graphical Setup](GRAPHICAL-SETUP.md) defines the later launcher lifecycle and frontend design approval gate.
+The CLI can compare two saved runs with `history compare FIRST_ID SECOND_ID`. It aligns workloads by fingerprint and successful trials by prompt and repeat. A metric needs at least three paired values and matching applicable conditions for a descriptive delta. See [Benchmark Variability](validation/BENCHMARK-VARIABILITY.md) for limits. The [browser workspace](WORKSPACE.md) uses the approved design. Finder discovery and downloads remain Phase 4 work. [Graphical Setup](GRAPHICAL-SETUP.md) defines the later launcher lifecycle and frontend design approval gate.
