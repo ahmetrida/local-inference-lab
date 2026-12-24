@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-inference-lab"
+version = "0.1.0"
+description = "Reproducible local model experiments with clear measurement limits"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+localinferencelab = "localinferencelab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
