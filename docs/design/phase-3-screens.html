@@ -39,7 +39,6 @@
     <a class="nav-entry" href="#overview"><svg aria-hidden="true"><use href="#i-home"/></svg>Overview</a>
     <a class="nav-entry" href="#finder"><svg aria-hidden="true"><use href="#i-search"/></svg>Model Finder</a>
     <a class="nav-entry" href="#lab"><svg aria-hidden="true"><use href="#i-lab"/></svg>Benchmark Lab</a>
-    <a class="nav-entry" href="#result"><svg aria-hidden="true"><use href="#i-history"/></svg>Run Detail</a>
     <span class="nav-entry hide-narrow" aria-disabled="true"><svg aria-hidden="true"><use href="#i-compare"/></svg>Compare</span>
     <span class="nav-entry hide-narrow" aria-disabled="true"><svg aria-hidden="true"><use href="#i-history"/></svg>History</span>
     <span class="nav-entry hide-narrow" aria-disabled="true"><svg aria-hidden="true"><use href="#i-settings"/></svg>Settings</span>
@@ -60,16 +59,16 @@
     <rect class="soft-fill" x="53" y="21" width="116" height="108" rx="14"/><rect class="subtle" x="41" y="10" width="139" height="130" rx="21"/>
     <path class="subtle" d="M8 47h32m140 0h31M8 103h32m140 0h31M28 47v-8m166 64v8M41 75H21m159 0h20"/>
     <path d="m110 42 32 17-32 17-32-17zM78 71l32 17 32-17m-64 13 32 17 32-17"/>
-    <circle cx="8" cy="47" r="3"/><circle cx="211" cy="103" r="3"/>
+
   </svg></div></div>
   <div class="grid space-top">
-  <div class="panel pad"><div class="section-head"><div><h2>Recent Experiments</h2><p class="soft small">Open a run to inspect its measurements.</p></div><span class="chip quiet">1 Saved Run</span></div>
+  <div class="panel pad"><div class="section-head"><div><h2>Recent Experiments</h2><p class="soft small">Open a run to inspect its measurements.</p></div><span class="small soft">1 Saved Run</span></div>
     <div class="list-row"><div class="cell-main"><span class="iconbox"><svg aria-hidden="true"><use href="#i-lab"/></svg></span><div><h3>Quick Check V1</h3><p class="soft small">smollm2:135m · Linux CPU</p></div></div><a href="#result" class="btn">Open Run<svg aria-hidden="true"><use href="#i-chevron"/></svg></a></div>
     <div class="list-row small"><span class="soft">Measured trials</span><strong class="tabular">9 of 9</strong></div>
   </div>
   <div class="panel pad"><div class="section-head"><div><h2>System Readiness</h2><p class="soft small">Example setup state</p></div><span class="chip good"><i class="dot"></i>Ready</span></div>
     <div class="list-row"><div class="cell-main"><span class="iconbox smallbox"><svg aria-hidden="true"><use href="#i-cpu"/></svg></span><div><h3>Hardware</h3><p class="soft small">CPU and memory detected</p></div></div></div>
-    <div class="list-row"><div class="cell-main"><span class="iconbox smallbox"><svg aria-hidden="true"><use href="#i-model"/></svg></span><div><h3>Ollama</h3><p class="soft small">One installed model</p></div></div><span class="chip quiet">Local</span></div>
+    <div class="list-row"><div class="cell-main"><span class="iconbox smallbox"><svg aria-hidden="true"><use href="#i-model"/></svg></span><div><h3>Ollama</h3><p class="soft small">One installed model</p></div></div><span class="small soft">Local</span></div>
   </div>
   </div>
 </section>
@@ -83,7 +82,7 @@
     <button type="button" data-purpose="Research" aria-pressed="false"><svg aria-hidden="true"><use href="#i-book"/></svg>Research</button>
     <button type="button" data-purpose="Reasoning" aria-pressed="false"><svg aria-hidden="true"><use href="#i-lab"/></svg>Reasoning</button>
   </div></div>
-  <div class="info-strip" role="note"><div class="cell-main"><svg aria-hidden="true"><use href="#i-info"/></svg><div><strong>Hardware fit is estimated</strong><p class="small soft">Speed and quality are unknown until measured for a workload.</p></div></div><span class="chip quiet">Example Estimates</span></div>
+  <div class="info-strip" role="note"><div class="cell-main"><svg aria-hidden="true"><use href="#i-info"/></svg><div><strong>Hardware fit is estimated</strong><p class="small soft">Speed and quality are unknown until measured for a workload.</p></div></div><span class="small soft">Example Estimates</span></div>
   <div class="section-head space-top"><div><h2>Suggested Fits</h2><p class="soft small" id="finder-purpose">Example candidates for Everyday Assistance.</p></div><span class="small soft">2 Models</span></div>
   <div class="panel finder-list">
     <div class="finder-row"><div class="cell-main"><span class="iconbox"><svg aria-hidden="true"><use href="#i-model"/></svg></span><div><h3>SmolLM2 135M</h3><p class="small soft">F16 · Installed</p></div></div>
@@ -114,7 +113,7 @@
 </section>
 
 <section data-screen="result" data-title="Run Detail" hidden>
-  <div class="screen-head result-header"><div><p class="kicker">Measured Experiment</p><h1>Quick Check V1</h1><div class="statusline"><span class="chip good"><i class="dot"></i>Complete</span><span class="small soft">smollm2:135m · F16 · Linux CPU</span></div></div><div class="actions"><span class="chip quiet"><svg aria-hidden="true" style="width:14px;height:14px"><use href="#i-download"/></svg>Report Preview</span></div></div>
+  <div class="screen-head result-header"><div><p class="kicker">Measured Experiment</p><h1>Quick Check V1</h1><div class="statusline"><span class="chip good"><i class="dot"></i>Complete</span><span class="small soft">smollm2:135m · F16 · Linux CPU</span></div></div><div class="actions"><span class="small soft">Report Preview</span></div></div>
   <div class="panel metric-strip">
     <div class="metric"><p class="small soft">Run-Wide Median</p><b>2.38 <small>s</small></b><p class="micro soft">Across three different prompts</p></div>
     <div class="metric"><p class="small soft">Measured Trials</p><b>9 <small>/ 9</small></b><p class="micro soft">Three warm-ups excluded</p></div>
@@ -126,7 +125,7 @@
     <button type="button" role="tab" id="tab-conditions" aria-controls="pane-conditions" data-result-tab="conditions" aria-selected="false" tabindex="-1">Conditions</button>
   </div>
   <div class="result-pane panel pad" id="pane-summary" data-result-pane="summary" role="tabpanel" aria-labelledby="tab-summary">
-    <div class="section-head"><div><h2>Elapsed Time by Prompt</h2><p class="small soft">A common scale keeps the slow trial in view.</p></div><span class="chip quiet">Observed Data</span></div>
+    <div class="section-head"><div><h2>Elapsed Time by Prompt</h2><p class="small soft">A common scale keeps the slow trial in view.</p></div><span class="small soft">Observed Data</span></div>
     <div class="chart-box"><div aria-hidden="true"><div class="chart-label"><span><i class="legend-point"></i>Median</span><span><i class="legend-line"></i>Range</span></div>
       <div class="plot-row"><span>Prompt 1</span><span class="track" style="--lo:3.62%;--mid:5.28%;--hi:5.46%"><i class="range"></i><i class="marker"></i></span><strong class="tabular">2.38 s</strong></div>
       <div class="plot-row"><span>Prompt 2</span><span class="track" style="--lo:1.36%;--mid:1.73%;--hi:1.93%"><i class="range"></i><i class="marker"></i></span><strong class="tabular">0.78 s</strong></div>
@@ -162,6 +161,7 @@ function show(moveFocus = false) {
   const selected = screens.find(screen => "#" + screen.dataset.screen === location.hash) || screens[0];
   for (const screen of screens) screen.hidden = screen !== selected;
   for (const link of nav) {
+    link.toggleAttribute("data-context", selected.dataset.screen === "result" && link.hash === "#lab");
     if (link.hash === "#" + selected.dataset.screen) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
