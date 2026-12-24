@@ -2,12 +2,22 @@
 
 ## Current Flow
 
-The CLI validates input, lists installed models from local Ollama, runs one warm-up and measured repeats per prompt, then writes a versioned result record. The report writer exports JSON, CSV, or offline HTML.
+The CLI checks the report destination and validates prompt input. The core checks the time and memory budget, resolves a local model and runtime version, runs one warm-up and measured repeats per prompt, then returns a versioned result record. The export is published only after a successful run and report write.
 
-## Planned Boundaries
+| Module | Responsibility |
+| --- | --- |
+| `cli` | Commands, options, output policy, and actionable failures. |
+| `preflight` | Bounded prompt reads, destination checks, disk reserve, and available RAM detection. |
+| `ollama` | Fixed loopback operations and validation of model and response records. |
+| `core` | Single-model experiment settings, time and retention budgets, samples, and summary. |
+| `reports` | JSON, CSV, and standalone HTML publication. |
 
-Keep engine adapters, experiment rules, measurements, persistence, and reports independent. Add SQLite history and a loopback-only graphical interface after the runner and result format are stable. Add other engines only after defining how their metrics map to shared fields.
+## Measurement and Compatibility
 
-## Result Semantics
+The median uses successful measured client elapsed times only. Warm-up samples stay visible. Ollama phase durations come from the engine and stay separate from client time. Missing metrics stay missing. The nonstreaming runner cannot measure first-output timing or preserve partial runs. The preflight RAM snapshot measures available host memory on Windows and Linux when supported. It does not estimate VRAM, model footprint, or fit. macOS memory preflight is unavailable. Real Windows and macOS validation is pending.
 
-The median uses measured client elapsed times only. Warm-up samples stay visible. Ollama phase durations use Ollama's own clock and are not added to client elapsed time. Missing metrics stay missing. A model response is data, never an instruction to the tool.
+The existing CLI commands, defaults for repeats and output tokens, and report metric units are retained. JSON schema version 1 gains optional provenance fields. Read absent fields in prototype files as unavailable. The per-sample `response` field now requires explicit JSON export opt-in. CSV column names are unchanged. File overwrite now requires explicit opt-in.
+
+## Phase 2 Boundary
+
+The next approved phase would introduce streaming timing, versioned presets, partial-run records, and SQLite history. Keep runtime calls, experiment rules, persistence, and reporting behind separate boundaries. [Graphical Setup](GRAPHICAL-SETUP.md) defines the later launcher lifecycle and frontend design gate.

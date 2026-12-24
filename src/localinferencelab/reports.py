@@ -1,0 +1,119 @@
+"""Safe publication of standalone experiment reports."""
+
+import csv
+import html
+import json
+import os
+import tempfile
+from pathlib import Path
+from typing import TextIO
+
+from .preflight import check_output_path
+
+FORMATS = frozenset({"json", "csv", "html"})
+CSV_FIELDS = (
+    "prompt_index", "repeat", "warmup", "elapsed_ns", "prompt_tokens",
+    "output_tokens", "load_ns", "prompt_eval_ns", "generation_ns", "done_reason",
+)
+HTML_COLUMNS = (
+    ("prompt_index", "Prompt"), ("repeat", "Repeat"), ("warmup", "Warm-Up"),
+    ("elapsed_ns", "Elapsed (ns)"), ("prompt_tokens", "Input Tokens"),
+    ("output_tokens", "Output Tokens"), ("load_ns", "Load (ns)"),
+    ("prompt_eval_ns", "Prompt Processing (ns)"), ("generation_ns", "Generation (ns)"),
+    ("done_reason", "Stop Reason"),
+)
+
+
+def _csv_cell(value: object) -> object:
+    if isinstance(value, str) and (
+        value.startswith(("\t", "\r", "\n")) or value.lstrip().startswith(("=", "+", "-", "@"))
+    ):
+        return "'" + value
+    return value
+
+
+def _write_csv(report: dict, file: TextIO) -> None:
+    writer = csv.DictWriter(file, fieldnames=CSV_FIELDS)
+    writer.writeheader()
+    for sample in report["samples"]:
+        writer.writerow({field: _csv_cell(sample.get(field)) for field in CSV_FIELDS})
+
+
+def _display(value: object) -> str:
+    return "Unavailable" if value is None else html.escape(str(value))
+
+
+def _write_html(report: dict, file: TextIO) -> None:
+    columns = "".join(f"<th scope=\"col\">{label}</th>" for _, label in HTML_COLUMNS)
+    rows = []
+    for sample in report["samples"]:
+        cells = "".join(f"<td>{_display(sample.get(field))}</td>" for field, _ in HTML_COLUMNS)
+        rows.append(f"<tr>{cells}</tr>")
+    notes = "".join(f"<li>{_display(note)}</li>" for note in report["limits"])
+    model = _display(report["model"])
+    median = report["median_elapsed_seconds"]
+    file.write(f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>LocalInferenceLab Report</title>
+  <style>
+    body {{ font: 16px system-ui; max-width: 1000px; margin: 3rem auto; padding: 0 1rem;
+           color: #172033; background: #f7f9fc; }}
+    main {{ background: white; padding: 2rem; border-radius: 14px; box-shadow: 0 2px 18px #dce2ec; }}
+    table {{ border-collapse: collapse; width: 100%; }}
+    td, th {{ padding: .7rem; border-bottom: 1px solid #ddd; text-align: left; }}
+    th {{ background: #edf3fb; }}
+    .scroll {{ overflow: auto; }}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>LocalInferenceLab Report</h1>
+    <p>Model: {model}</p>
+    <p>Median Elapsed Time: {median:.3f} s</p>
+    <h2>Measurement Limits</h2>
+    <ul>{notes}</ul>
+    <h2>Samples</h2>
+    <div class="scroll" role="region" tabindex="0" aria-label="Samples">
+      <table><thead><tr>{columns}</tr></thead><tbody>{"".join(rows)}</tbody></table>
+    </div>
+  </main>
+</body>
+</html>
+""")
+
+
+def save_report(
+    report: dict, path: Path, kind: str, *, overwrite: bool = False, input_path: Path | None = None
+) -> None:
+    if kind not in FORMATS:
+        raise ValueError("Unsupported report format. Use .json, .csv, or .html.")
+    check_output_path(path, overwrite=overwrite, input_path=input_path)
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", newline="", encoding="utf-8", dir=path.parent, prefix=".lilab-", delete=False
+        ) as file:
+            temporary_path = Path(file.name)
+            if kind == "json":
+                json.dump(report, file, indent=2, ensure_ascii=True, allow_nan=False)
+                file.write("\n")
+            elif kind == "csv":
+                _write_csv(report, file)
+            else:
+                _write_html(report, file)
+        check_output_path(path, overwrite=overwrite, input_path=input_path)
+        if overwrite:
+            os.replace(temporary_path, path)
+        elif os.name == "nt":
+            # Windows rename fails when the destination already exists.
+            os.rename(temporary_path, path)
+        else:
+            # Link publishes the finished file and fails if another process created the destination.
+            os.link(temporary_path, path)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
