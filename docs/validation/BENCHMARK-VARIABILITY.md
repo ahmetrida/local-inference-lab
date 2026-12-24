@@ -16,12 +16,30 @@ The pooled elapsed median was 2.378 s and the inclusive IQR was 14.214 s. The po
 
 Prompt 3 shows within-prompt variability despite identical token counts. Its first measured trial had 41.887 s of backend generation out of 41.964 s elapsed, with first output at 63 ms. The slow trial is visible in the engine's generation phase. Load or time to first output does not explain it. All three trials hit the 128-token cap. CPU quota, shared host scheduling, frequency, temperature, and runner contention were not sampled. Cause remains open. Keep all samples and avoid attributing the result to a particular hardware limit without evidence.
 
+## Phase Breakdown of the Slow Prompt
+
+This is a second analysis of the same captured run. Each row holds the prompt, cap, model and output count constant.
+
+| Prompt 3 Trial | Elapsed (s) | Backend Generation (s) | Elapsed Less Generation (ms) | Generation Share | First Output (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 41.964 | 41.887 | 76.8 | 99.82% | 62.6 |
+| 2 | 16.408 | 16.146 | 262.1 | 98.40% | 262.9 |
+| 3 | 15.083 | 14.942 | 141.3 | 99.06% | 131.8 |
+
+The slowest trial finished 26.881 s after the fastest. Its reported generation phase was 26.945 s longer, while the remaining elapsed time was about 64.5 ms shorter. It also had the earliest first output. This supports reporting elapsed and first output separately. The remainder is simple subtraction across timing sources. It does not measure network or scheduling overhead independently.
+
 ## Follow-Up Protocol
 
 1. Start with the [Windows Live Run](../WINDOWS-VALIDATION.md). Record model digest, Ollama version, device placement, driver, power plan and whether other tasks were active. Repeat with networking disconnected after setup.
 2. Repeat the same preset three times in stable conditions with at least five measured trials per prompt. Keep context, seed, caps, placement and model digest fixed. Retain per-prompt order, output counts, stop reasons and timing phases. Use per-prompt median, range and IQR. Track cached and newly loaded states separately when residency support exists.
 3. If investigating the cloud spike, repeat the workload on the same Linux class and capture available scheduling or CPU telemetry before attributing it. A dedicated local CPU repeat is useful context. It cannot isolate the cause of a different host's earlier result.
 4. Compare only matched workloads and report unmatched and failed trials. Use first visible answer separately from reasoning output. When returned token counts differ, present latency as an observed outcome without a same-work percentage. Report generation rates with denominators and stop counts.
+
+## Release Validation Gates
+
+- **Windows GPU.** Record a real Windows 11 run on the RTX reference system. Save driver and Ollama versions, observed device placement, completion and provenance.
+- **Offline.** After dependencies and model weights are installed, disconnect external networking and complete the same local benchmark, history read and export. Record the method and outcome.
+- Both gates remain open. A Windows CI fixture or a CPU-only cloud run does not close either gate.
 
 ## Open Measurement Limits
 
