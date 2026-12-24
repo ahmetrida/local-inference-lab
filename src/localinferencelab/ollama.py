@@ -13,7 +13,7 @@ DEFAULT_REQUEST_TIMEOUT = 300
 MAX_METADATA_BYTES = 8 * 1024 * 1024
 MAX_GENERATION_BYTES = 8 * 1024 * 1024
 MAX_FRAME_BYTES = 256 * 1024
-ROUTES = {"/api/tags": "GET", "/api/version": "GET", "/api/generate": "POST", "/api/pull": "POST"}
+ROUTES = {"/api/tags": "GET", "/api/version": "GET", "/api/ps": "GET", "/api/generate": "POST", "/api/pull": "POST"}
 
 
 class RunCancelled(RuntimeError):
@@ -236,3 +236,40 @@ def pull_model(tag: str, *, cancel, progress, maximum_bytes: int) -> None:
             progress(stage, bytes_seen)
     if not succeeded:
         raise RuntimeError("Ollama ended the download before confirming success. Check the runtime and retry.")
+
+
+
+def is_resident(result: dict, model: str, digest: str | None) -> bool:
+    entries = result.get("models")
+    if not isinstance(entries, list) or any(
+        not isinstance(entry, dict) or not isinstance(entry.get("name", entry.get("model")), str)
+        for entry in entries
+    ):
+        raise RuntimeError("Ollama did not provide a valid resident model list.")
+    return any(entry.get("name", entry.get("model")) == model
+               or (digest is not None and entry.get("digest") == digest) for entry in entries)
+
+
+def runtime_observation(result: dict, model: str, digest: str | None) -> dict | None:
+    """Parse Ollama's resident allocation snapshot without guessing actual placement."""
+    entries = result.get("models")
+    if not isinstance(entries, list):
+        return None
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get("name", entry.get("model")) != model:
+            continue
+        if digest is not None and entry.get("digest") != digest:
+            return None
+
+        def nonnegative(field: str) -> int | None:
+            value = entry.get(field)
+            return value if type(value) is int and 0 <= value < 2**63 else None
+
+        allocation = nonnegative("size_vram")
+        context = nonnegative("context_length") or None
+        return {
+            "source": "ollama_ps_after_trials", "context_length": context,
+            "resident_bytes": nonnegative("size"), "vram_bytes": allocation,
+            "vram_reported": allocation > 0 if allocation is not None else None,
+        }
+    return None

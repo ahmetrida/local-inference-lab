@@ -12,7 +12,7 @@ from .history import History, default_history_path
 from .metrics import summarize
 from .preflight import check_export_space, check_output_path
 from .presets import PRESETS
-from .reports import FORMATS, save_report
+from .reports import FORMATS, save_report, shareable_comparison, shareable_report
 
 
 def _output_args(parser, *, required=False):
@@ -40,7 +40,7 @@ def _handle_history(args, path: Path) -> None:
     if args.history_command == "list":
         print(json.dumps(store.list(args.limit), indent=2))
     elif args.history_command == "compare":
-        print(json.dumps(compare_runs(store.get(args.left_id), store.get(args.right_id)), indent=2))
+        print(json.dumps(shareable_comparison(compare_runs(store.get(args.left_id), store.get(args.right_id))), indent=2))
     elif args.history_command == "cancel":
         store.cancel(args.run_id)
         print("Cancellation requested.")
@@ -54,7 +54,7 @@ def _handle_history(args, path: Path) -> None:
             print(json.dumps(report, indent=2))
         else:
             check_export_space(args.output, len(report["samples"]), include_output=False)
-            save_report(report, args.output, kind, overwrite=args.overwrite, input_path=path)
+            save_report(shareable_report(report), args.output, kind, overwrite=args.overwrite, input_path=path)
 
 
 def _run_experiment(args, path: Path) -> int:
@@ -72,7 +72,7 @@ def _run_experiment(args, path: Path) -> int:
     output_tokens = args.output_tokens if args.output_tokens is not None else default_output_tokens
     if not 1 <= repeats <= 20:
         raise ValueError("Repeats must be between 1 and 20")
-    trial_count = len(prompts) * (repeats + 1)
+    trial_count = len(prompts) * (repeats + 1 + args.cold_start)
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     check_export_space(path, trial_count, include_output=False)
     if kind is not None:
@@ -82,10 +82,11 @@ def _run_experiment(args, path: Path) -> int:
         request_timeout=args.request_timeout, run_timeout=args.run_timeout,
         include_output=args.include_output, temperature=args.temperature, seed=args.seed,
         context_length=args.context_length, preset=args.preset, history=History(path),
+        observe_runtime=args.observe_runtime, cold_start=args.cold_start,
     )
     if kind is not None:
         _check_destination(args, path, args.prompts)
-        save_report(report, args.output, kind, overwrite=args.overwrite, input_path=args.prompts)
+        save_report(shareable_report(report), args.output, kind, overwrite=args.overwrite, input_path=args.prompts)
     print(json.dumps({
         "output": str(args.output) if args.output is not None else None,
         "run_id": report["run_id"], "status": report["status"],
@@ -116,6 +117,8 @@ def main() -> int:
     experiment.add_argument("--temperature", type=float, default=0)
     experiment.add_argument("--seed", type=int, default=0)
     experiment.add_argument("--context-length", type=int)
+    experiment.add_argument("--cold-start", action="store_true", help="Add one verified unloaded-model trial per prompt")
+    experiment.add_argument("--observe-runtime", action="store_true", help="Record a local Ollama allocation snapshot after the trials")
     experiment.add_argument("--request-timeout", type=float, default=DEFAULT_REQUEST_TIMEOUT, metavar="SECONDS")
     experiment.add_argument("--run-timeout", type=float, default=DEFAULT_RUN_TIMEOUT, metavar="SECONDS")
     experiment.add_argument("--include-output", action="store_true", help="Include generated text in a JSON report")

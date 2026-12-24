@@ -184,7 +184,7 @@ class History:
         return {
             "id": run_id, "run_id": run_id, "status": status, "finished": status != "running",
             "error": error, "cancel_requested": bool(cancel_requested),
-            "total": report["prompt_count"] * (report["repeats"] + 1), "saved": count,
+            "total": report["prompt_count"] * (report["repeats"] + 1 + (report.get("load_policy") == "unloaded_then_warmup")), "saved": count,
         }
 
     def list(self, limit: int = 50) -> list[dict]:

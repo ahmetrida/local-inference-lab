@@ -16,9 +16,11 @@ Prompts and responses are untrusted. They never trigger commands, plugins, downl
 
 ## Retention, Deletion, and Export
 
-SQLite history stores metadata, status, and trial metrics in the OS app data folder by default. Use `--history-db` to set a different private location. Input files stay where selected. Raw prompts are processed in memory and are not written to reports. Without `--include-output`, generated text is held only while processing the response and omitted from every report. With opt-in, generated answer text from each trial appears in JSON. HTML and CSV never contain prompt or output text. The opted-in file stays until manually deleted. Reports may expose platform, model identifiers, timings, and a prompt hash that can identify a known prompt set. Prototype JSON reports may contain generated text by default.
+SQLite history stores run conditions and trial metrics in the operating system app data folder by default. Use `--history-db` to choose another private location. Input files remain where selected. Raw prompts are processed in memory. Scores and timing remain in history, while generated answers do not.
 
-History retains metadata, results, preset identifiers, and hashes on-device until explicit deletion. Built-in presets are identifiable by version. A later release may offer separate opt-ins for locally retaining prompt and output text. Otherwise require the original file for reruns and verify its fingerprint. Future text retention defaults off. When enabled, default to 30 days with an explicit override. Purge expired text on startup and scheduled cleanup. Allow text deletion without deleting metrics. Current CLI run deletion requires `--yes`. Deleting a run removes its records from LILab. SQLite files, backups, crash remnants, exported files, Ollama logs, and OS caches may have separate lifecycles. Do not promise forensic erasure. All shareable reports omit text unless there is a separate export opt-in and provide a metadata review.
+CLI and browser exports omit detailed host information, exact timestamps, and custom prompt fingerprints. Unknown model names and digests are treated as private. Built-in preset hashes and public model digests remain available for reproducibility. Comparison output uses the recorded conditions for decisions and removes private details from its printed result. `history show` and the browser’s local Run Detail can show private diagnostics. Keep those views on the test machine.
+
+`--include-output` adds answer text to an explicitly private JSON export. Review any data before sharing. Deleting a saved run removes its records from LILab. Backups, exports, Ollama logs, and operating system caches have separate lifecycles.
 
 ## Reporting
 

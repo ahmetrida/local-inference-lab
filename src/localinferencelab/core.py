@@ -15,7 +15,8 @@ from threading import Event
 
 from .history import History, utc_now
 from .metrics import phase_rate, summarize
-from .ollama import DEFAULT_REQUEST_TIMEOUT, RunCancelled, generate, installed_models, request
+from .ollama import DEFAULT_REQUEST_TIMEOUT, RunCancelled, generate, installed_models, is_resident, request, runtime_observation
+from .presets import evaluation_answers, exact_result
 from .preflight import (
     MAX_RESPONSE_TEXT_BYTES,
     MIN_AVAILABLE_RAM_BYTES,
@@ -67,6 +68,8 @@ def run(
     cancel: Event | None = None,
     on_started: Callable[[str], None] | None = None,
     reserved_run_id: str | None = None,
+    observe_runtime: bool = False,
+    cold_start: bool = False,
 ) -> dict:
     validate_prompts(prompts)
     validate_timeout(request_timeout, 600)
@@ -85,6 +88,7 @@ def run(
     if memory is not None and memory < MIN_AVAILABLE_RAM_BYTES:
         raise ValueError("Available system RAM is below 256 MiB. Close other applications and retry.")
 
+    expected = evaluation_answers(preset, prompts, prompt_hash)
     options = {"temperature": temperature, "seed": seed, "num_predict": output_tokens}
     if context_length is not None:
         options["num_ctx"] = context_length
@@ -110,6 +114,9 @@ def run(
             "logical_cpus": os.cpu_count(),
         },
         "preset": preset,
+        "evaluation": "exact-answer-v1" if expected else None,
+        "runtime_observation": None,
+        "load_policy": "unloaded_then_warmup" if cold_start else "warmup_and_repeat",
         "prompt_sha256": prompt_hash,
         "prompt_count": len(prompts),
         "repeats": repeats,
@@ -122,7 +129,8 @@ def run(
             "Warm-up trials are excluded from summaries. Later trials use the same prompts and may reuse cached work.",
             "First output is the first nonempty streamed text frame, not a verified token boundary.",
             "Phase rates use Ollama counters and durations. Prompt caching can affect the counters.",
-            "Cold-start state, effective context and device placement are unverified. Hardware power is unavailable.",
+            "The OS file cache is uncontrolled. A verified model unload does not establish a system cold start.",
+            "Effective context and device placement are unverified unless separately observed. Hardware power is unavailable.",
             "Available RAM is a host snapshot. It does not establish model fit.",
         ],
     }
@@ -171,13 +179,27 @@ def run(
                 history.update(run_id, report)
 
             for prompt_index, prompt in enumerate(prompts):
-                for repeat in range(repeats + 1):
-                    trial = {"prompt_index": prompt_index, "repeat": repeat, "warmup": repeat == 0}
+                for repeat in range(-1 if cold_start else 0, repeats + 1):
+                    trial = {"prompt_index": prompt_index, "repeat": repeat, "warmup": repeat == 0,
+                             "cold_start": repeat == -1}
                     try:
+                        if repeat == -1:
+                            request("/api/generate", {"model": model, "prompt": "", "keep_alive": 0, "stream": False},
+                                    timeout=budget(), cancel=stop)
+                            resident = request("/api/ps", timeout=min(3, budget()), cancel=stop)
+                            if is_resident(resident, model, digest):
+                                raise RuntimeError("Ollama still lists the model as resident. Cold trial withheld.")
+                        score = bool(expected) and repeat > 0
                         sample = generate(
                             {"model": model, "prompt": prompt, "options": options},
-                            timeout=budget(), cancel=stop, include_output=include_output,
+                            timeout=budget(), cancel=stop, include_output=include_output or score,
                         )
+                        if score:
+                            sample["exact_result"] = exact_result(
+                                sample.get("response", ""), expected[prompt_index], sample.get("done_reason"),
+                            )
+                            if not include_output:
+                                sample.pop("response", None)
                         trial.update(
                             sample,
                             status="complete",
@@ -216,6 +238,16 @@ def run(
                 elif final_digest is not None:
                     report["model_identity"] = "changed"
                     raise RuntimeError("Model identity changed during the experiment. Summary withheld.")
+
+            if observe_runtime:
+                try:
+                    snapshot = request("/api/ps", timeout=min(3, budget()), cancel=stop)
+                    report["runtime_observation"] = runtime_observation(snapshot, model, digest)
+                except RunCancelled:
+                    raise
+                except RuntimeError:
+                    # An unsupported or unavailable snapshot does not discard measured trials.
+                    pass
     except (RunCancelled, KeyboardInterrupt):
         if history is None:
             raise
