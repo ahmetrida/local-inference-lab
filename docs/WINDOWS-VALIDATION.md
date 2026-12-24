@@ -1,0 +1,76 @@
+# Windows Phase 2 Validation
+
+Reference system: Windows 11, Intel Core i5-14600K, RTX 3060 12 GB, and 32 GB RAM. These are manual acceptance steps. Fixture tests do not verify the GPU, hardware performance, or the Windows runtime.
+
+## Setup
+
+Open PowerShell in the repository. Use a new history database so existing data stays untouched. Install Python 3.11+ and Ollama, disable Ollama cloud features, and restart Ollama. Download a small local model before testing offline.
+
+```powershell
+git status --short --branch
+git rev-parse HEAD
+py -3 -m venv .venv
+$python = ".\.venv\Scripts\python.exe"
+& $python -m pip install .
+& $python -m unittest discover -s tests -v
+ollama --version
+ollama pull smollm2:135m
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+$lab = ".\.venv\Scripts\localinferencelab.exe"
+$validation = Join-Path $env:TEMP ("lilab-validation-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $validation | Out-Null
+$db = Join-Path $validation "history.sqlite3"
+& $lab models
+```
+
+## Live Run and Provenance
+
+Disconnect Wi-Fi or Ethernet after setup, leaving loopback available. Run the preset, reopen it from a new process, inspect GPU placement independently, and export again.
+
+```powershell
+$json = Join-Path $validation "run.json"
+$run = & $lab --history-db $db run --model smollm2:135m --preset quick-check-v1 --context-length 2048 --output $json | ConvertFrom-Json
+$run
+if ($run.status -ne "complete") { throw "Benchmark did not complete" }
+$result = & $lab --history-db $db history show $run.run_id | ConvertFrom-Json
+$result | Select-Object platform, hardware, application_version, protocol_version, engine_version, model, model_digest, model_identity, quantization, preset, median_elapsed_seconds, successful_measured_trials
+$result.samples | Format-Table prompt_index, repeat, warmup, status, first_output_ns, first_answer_ns, elapsed_ns, generation_tokens_per_second
+ollama ps
+& $lab --history-db $db history export $run.run_id --output (Join-Path $validation "reopened.html")
+```
+
+Expect twelve trial rows and nine measured successes. Confirm the Windows platform, Ollama version, digest, exact preset and requested context. Where first output and answer timing are present, check that the values are nonnegative and no later than elapsed time. Open the exported HTML offline. Use the `PROCESSOR` column of `ollama ps` as observed placement evidence and save the driver info beside the test notes. Phase 2 does not record device placement in a run.
+
+## Cancellation and Recovery
+
+Run `& $lab --history-db $db run --model smollm2:135m --preset quick-check-v1 --repeats 20` in one terminal. While it is running, list the newest run from another terminal using the same paths, then request cancellation:
+
+```powershell
+$active = (& $lab --history-db $db history list --limit 1 | ConvertFrom-Json)[0]
+& $lab --history-db $db history cancel $active.run_id
+& $lab --history-db $db history show $active.run_id
+```
+
+Wait for the first terminal to exit, then confirm status `cancelled` and check that any completed trials remain. If the model finished first, rerun with a longer output cap or a slower local model. Retry after the daemon has settled if it is still completing a cancelled request.
+
+To test abrupt recovery, use the same test database and stop only the child created here.
+
+```powershell
+$dbArg = '"{0}"' -f $db
+$child = Start-Process -FilePath (Resolve-Path $lab).Path -ArgumentList @(
+    "--history-db", $dbArg, "run", "--model", "smollm2:135m",
+    "--preset", "quick-check-v1", "--repeats", "20", "--output-tokens", "2048"
+) -NoNewWindow -PassThru
+$until = [DateTime]::UtcNow.AddSeconds(30)
+do {
+    Start-Sleep -Milliseconds 250
+    $crashRun = & $lab --history-db $db history list --limit 1 | ConvertFrom-Json | Select-Object -First 1
+    $child.Refresh()
+} until ($crashRun.status -eq "running" -or $child.HasExited -or [DateTime]::UtcNow -ge $until)
+if ($child.HasExited -or $crashRun.status -ne "running") { throw "No active validation run" }
+Stop-Process -InputObject $child
+Start-Sleep -Seconds 46
+& $lab --history-db $db history show $crashRun.run_id
+```
+
+Expect `interrupted` with any previously committed trials. Start another Quick Check to confirm the lease is free. Record observed statuses, hardware, and Git commit.

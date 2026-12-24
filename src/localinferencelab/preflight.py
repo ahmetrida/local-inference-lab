@@ -3,6 +3,7 @@
 import ctypes
 import json
 import os
+import platform
 import shutil
 import stat
 import sys
@@ -94,3 +95,24 @@ def available_ram_bytes() -> int | None:
     except (OSError, ValueError):
         pass
     return None
+
+
+def processor_name() -> str | None:
+    try:
+        if sys.platform == "win32":
+            import winreg
+
+            key = r"HARDWARE\DESCRIPTION\System\CentralProcessor\0"
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key) as cpu:
+                name, _kind = winreg.QueryValueEx(cpu, "ProcessorNameString")
+                if isinstance(name, str) and name.strip():
+                    return name.strip()
+        elif sys.platform.startswith("linux"):
+            with Path("/proc/cpuinfo").open(encoding="utf-8", errors="replace") as file:
+                for line in file:
+                    key, _, value = line.partition(":")
+                    if key.strip() == "model name" and value.strip():
+                        return value.strip()
+    except OSError:
+        pass
+    return platform.processor() or None

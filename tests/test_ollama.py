@@ -12,6 +12,21 @@ class OllamaHandler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
+    def do_POST(self):
+        size = int(self.headers["Content-Length"])
+        request = json.loads(self.rfile.read(size))
+        self.server.generation_payload = request
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.end_headers()
+        first = b'{"thinking":"checking","response":"","done":false}\n'
+        self.wfile.write(first[:15])
+        self.wfile.flush()
+        self.wfile.write(first[15:])
+        self.wfile.write(b'{"response":"answer","done":false}\n')
+        if not self.server.incomplete:
+            self.wfile.write(b'{"response":"","done":true,"eval_count":2,"eval_duration":50}\n')
+
     def do_GET(self):
         if self.server.redirect:
             self.send_response(302)
@@ -41,6 +56,7 @@ class TransportTests(unittest.TestCase):
     def setUp(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), OllamaHandler)
         server.redirect = False
+        server.incomplete = False
         server.slow_response = False
         server.release_response = threading.Event()
         self.server = server
@@ -70,3 +86,28 @@ class TransportTests(unittest.TestCase):
         self.server.slow_response = True
         with self.assertRaisesRegex(RuntimeError, "timed out"):
             ollama.request("/api/tags", timeout=0.5)
+
+    def test_stream_distinguishes_thinking_from_visible_answer(self):
+        with patch.object(ollama.time, "perf_counter_ns", side_effect=[100, 110, 150, 200]):
+            result = ollama.generate({"model": "fixture"}, timeout=2, include_output=True)
+        self.assertEqual(result["first_output_ns"], 10)
+        self.assertEqual(result["first_output_kind"], "thinking")
+        self.assertEqual(result["first_answer_ns"], 50)
+        self.assertEqual(result["elapsed_ns"], 100)
+        self.assertEqual(result["output_tokens"], 2)
+        self.assertEqual(result["response"], "answer")
+        self.assertTrue(self.server.generation_payload["stream"])
+
+    def test_generation_requires_final_frame(self):
+        self.server.incomplete = True
+        with self.assertRaisesRegex(RuntimeError, "before a final frame"):
+            ollama.generate({"model": "fixture"}, timeout=2)
+
+    def test_cancellation_stops_waiting_for_stream(self):
+        self.server.slow_response = True
+        cancel = threading.Event()
+        clock = threading.Timer(0.1, cancel.set)
+        self.addCleanup(clock.cancel)
+        clock.start()
+        with self.assertRaises(ollama.RunCancelled):
+            ollama.request("/api/tags", timeout=2, cancel=cancel)

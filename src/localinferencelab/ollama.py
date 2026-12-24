@@ -5,25 +5,34 @@ import json
 import socket
 import threading
 import time
+from contextlib import contextmanager
 
 OLLAMA_HOST = "127.0.0.1"
 OLLAMA_PORT = 11434
 DEFAULT_REQUEST_TIMEOUT = 300
 MAX_METADATA_BYTES = 8 * 1024 * 1024
-MAX_GENERATION_BYTES = 256 * 1024
+MAX_GENERATION_BYTES = 8 * 1024 * 1024
+MAX_FRAME_BYTES = 256 * 1024
 ROUTES = {"/api/tags": "GET", "/api/version": "GET", "/api/generate": "POST"}
 
 
-def request(path: str, payload: dict | None = None, *, timeout: float = DEFAULT_REQUEST_TIMEOUT) -> dict:
+class RunCancelled(RuntimeError):
+    """The experiment requested cancellation."""
+
+
+@contextmanager
+def _response(path, payload, timeout, cancel=None):
+    if cancel is not None and cancel.is_set():
+        raise RunCancelled("Experiment cancelled")
     method = ROUTES.get(path)
     if method is None or (payload is None) != (method == "GET"):
         raise ValueError("Unsupported Ollama operation")
     body = None if payload is None else json.dumps(payload).encode("utf-8")
     headers = {} if body is None else {"Content-Type": "application/json"}
-    limit = MAX_GENERATION_BYTES if method == "POST" else MAX_METADATA_BYTES
     deadline = time.monotonic() + timeout
     connection = http.client.HTTPConnection(OLLAMA_HOST, OLLAMA_PORT, timeout=timeout)
-    timer = None
+    watcher = None
+    finished = threading.Event()
     try:
         connection.connect()
         transport = connection.sock
@@ -37,32 +46,59 @@ def request(path: str, payload: dict | None = None, *, timeout: float = DEFAULT_
             except OSError:
                 pass
 
-        # Bound the entire exchange, including peers that send data slowly.
-        timer = threading.Timer(remaining, stop_request)
-        timer.daemon = True
-        timer.start()
+        def watch_request() -> None:
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or (cancel is not None and cancel.is_set()):
+                    stop_request()
+                    return
+                if finished.wait(min(remaining, 0.1) if cancel is not None else remaining):
+                    return
+
+        watcher = threading.Thread(target=watch_request, daemon=True)
+        watcher.start()
         connection.request(method, path, body=body, headers=headers)
         with connection.getresponse() as response:
             if not 200 <= response.status < 300:
                 raise RuntimeError(f"Local Ollama returned HTTP {response.status}")
-            if response.length is not None and response.length > limit:
-                raise RuntimeError("Ollama response exceeds size limit")
-            raw = response.read(limit + 1)
-            if time.monotonic() >= deadline:
-                raise TimeoutError
-            if len(raw) > limit:
-                raise RuntimeError("Ollama response exceeds size limit")
-            if response.length not in (None, 0):
-                raise RuntimeError("Local Ollama returned an incomplete response")
+            yield response
     except (OSError, http.client.HTTPException) as exc:
+        if cancel is not None and cancel.is_set():
+            raise RunCancelled("Experiment cancelled") from exc
         if isinstance(exc, TimeoutError) or time.monotonic() >= deadline:
             raise RuntimeError("Local Ollama request timed out") from exc
         raise RuntimeError("Local Ollama request failed. Check that Ollama is running.") from exc
+    except RuntimeError as exc:
+        if cancel is not None and cancel.is_set():
+            raise RunCancelled("Experiment cancelled") from exc
+        if time.monotonic() >= deadline:
+            raise RuntimeError("Local Ollama request timed out") from exc
+        raise
     finally:
-        if timer is not None:
-            timer.cancel()
+        finished.set()
+        if watcher is not None:
+            watcher.join()
         connection.close()
+    if cancel is not None and cancel.is_set():
+        raise RunCancelled("Experiment cancelled")
+    if time.monotonic() >= deadline:
+        raise RuntimeError("Local Ollama request timed out")
 
+
+def request(path: str, payload: dict | None = None, *, timeout: float = DEFAULT_REQUEST_TIMEOUT, cancel=None) -> dict:
+    with _response(path, payload, timeout, cancel) as response:
+        if response.length is not None and response.length > MAX_METADATA_BYTES:
+            raise RuntimeError("Ollama response exceeds size limit")
+        raw = response.read(MAX_METADATA_BYTES + 1)
+        if len(raw) > MAX_METADATA_BYTES:
+            raise RuntimeError("Ollama response exceeds size limit")
+        incomplete = response.length not in (None, 0)
+    if incomplete:
+        raise RuntimeError("Local Ollama returned an incomplete response")
+    return _decode(raw)
+
+
+def _decode(raw: bytes) -> dict:
     try:
         result = json.loads(raw)
     except (ValueError, RecursionError) as exc:
@@ -116,4 +152,48 @@ def generation_sample(result: dict, *, include_output: bool) -> dict:
     sample["done_reason"] = reason
     if include_output:
         sample["response"] = response
+    return sample
+
+
+def generate(payload: dict, *, timeout: float, cancel=None, include_output: bool = False) -> dict:
+    """Measure client-observed NDJSON frames and backend counters independently."""
+    started = time.perf_counter_ns()
+    first_output = first_answer = first_output_kind = None
+    chunks = []
+    total = 0
+    sample = None
+    with _response("/api/generate", {**payload, "stream": True}, timeout, cancel) as response:
+        while line := response.readline(MAX_FRAME_BYTES + 1):
+            observed = time.perf_counter_ns() - started
+            total += len(line)
+            if len(line) > MAX_FRAME_BYTES or total > MAX_GENERATION_BYTES:
+                raise RuntimeError("Ollama generation stream exceeds size limit")
+            if not line.strip():
+                continue
+            frame = _decode(line)
+            answer = frame.get("response", "")
+            thinking = frame.get("thinking", "")
+            done = frame.get("done")
+            if not isinstance(answer, str) or not isinstance(thinking, str) or type(done) is not bool:
+                raise RuntimeError("Local Ollama returned an invalid generation frame")
+            if first_output is None and (answer or thinking):
+                first_output = observed
+                first_output_kind = "thinking_and_answer" if thinking and answer else "thinking" if thinking else "answer"
+            if first_answer is None and answer:
+                first_answer = observed
+            if include_output and answer:
+                chunks.append(answer)
+            if done:
+                sample = generation_sample(
+                    {**frame, "response": "".join(chunks)}, include_output=include_output
+                )
+                sample.update(
+                    elapsed_ns=observed,
+                    first_output_ns=first_output,
+                    first_output_kind=first_output_kind,
+                    first_answer_ns=first_answer,
+                )
+                break
+    if sample is None:
+        raise RuntimeError("Local Ollama ended the generation stream before a final frame")
     return sample

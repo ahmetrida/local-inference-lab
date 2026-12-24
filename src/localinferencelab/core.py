@@ -1,17 +1,28 @@
-"""Single-model experiment orchestration and measured results."""
+"""Shared experiment execution with optional durable history."""
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 import hashlib
+from importlib.metadata import PackageNotFoundError, version as package_version
 import math
+import os
 import platform
-import statistics
 import time
-from datetime import datetime, timezone
 from pathlib import Path
+from threading import Event
 
-from .ollama import DEFAULT_REQUEST_TIMEOUT, generation_sample, installed_models, request
-from .preflight import MAX_RESPONSE_TEXT_BYTES, MIN_AVAILABLE_RAM_BYTES, available_ram_bytes, read_prompt_file, validate_prompts
+from .history import History, utc_now
+from .metrics import phase_rate, summarize
+from .ollama import DEFAULT_REQUEST_TIMEOUT, RunCancelled, generate, installed_models, request
+from .preflight import (
+    MAX_RESPONSE_TEXT_BYTES,
+    MIN_AVAILABLE_RAM_BYTES,
+    available_ram_bytes,
+    processor_name,
+    read_prompt_file,
+    validate_prompts,
+)
 
 DEFAULT_RUN_TIMEOUT = 1800
 MAX_ELAPSED_TIMEOUT = 7200
@@ -31,6 +42,12 @@ def load_prompts(path: Path) -> tuple[list[str], str]:
     return items, hashlib.sha256(content).hexdigest()
 
 
+def _metadata_text(value: object, limit: int) -> str | None:
+    if isinstance(value, str) and 0 < len(value) <= limit and value.isprintable():
+        return value
+    return None
+
+
 def run(
     model: str,
     prompts: list[str],
@@ -41,6 +58,12 @@ def run(
     request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
     run_timeout: float = DEFAULT_RUN_TIMEOUT,
     include_output: bool = False,
+    temperature: float = 0,
+    seed: int = 0,
+    context_length: int | None = None,
+    preset: str | None = None,
+    history: History | None = None,
+    cancel: Event | None = None,
 ) -> dict:
     validate_prompts(prompts)
     validate_timeout(request_timeout, 600)
@@ -49,58 +72,41 @@ def run(
         raise ValueError("Repeats must be between 1 and 20")
     if type(output_tokens) is not int or not 1 <= output_tokens <= 2048:
         raise ValueError("Output token limit must be between 1 and 2048")
+    if not math.isfinite(temperature) or not 0 <= temperature <= 2:
+        raise ValueError("Temperature must be between 0 and 2")
+    if type(seed) is not int or not -1 <= seed <= 2_147_483_647:
+        raise ValueError("Seed must be between -1 and 2147483647")
+    if context_length is not None and (type(context_length) is not int or not 256 <= context_length <= 32768):
+        raise ValueError("Context length must be between 256 and 32768")
     memory = available_ram_bytes()
     if memory is not None and memory < MIN_AVAILABLE_RAM_BYTES:
         raise ValueError("Available system RAM is below 256 MiB. Close other applications and retry.")
 
-    created_at = datetime.now(timezone.utc).isoformat()
-    deadline = time.monotonic() + run_timeout
-
-    def request_budget() -> float:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            raise RuntimeError("Experiment reached its time limit")
-        return min(request_timeout, remaining)
-
-    model_metadata = installed_models(request("/api/tags", timeout=request_budget())).get(model)
-    if model_metadata is None:
-        raise ValueError("Model is not installed locally or is marked as remote")
-
-    version = request("/api/version", timeout=request_budget()).get("version")
-    if not isinstance(version, str) or not version or len(version) > 128 or not version.isprintable():
-        raise RuntimeError("Local Ollama returned an invalid version")
-
-    digest = model_metadata.get("digest")
-    details = model_metadata.get("details")
-    quantization = details.get("quantization_level") if isinstance(details, dict) else None
-    options = {"temperature": 0, "seed": 0, "num_predict": output_tokens}
-    results = []
-    retained_bytes = 0
-    for prompt_index, prompt in enumerate(prompts):
-        for repeat in range(repeats + 1):
-            payload = {"model": model, "prompt": prompt, "stream": False, "options": options}
-            timeout = request_budget()
-            start = time.perf_counter_ns()
-            response = request("/api/generate", payload, timeout=timeout)
-            elapsed = time.perf_counter_ns() - start
-            sample = generation_sample(response, include_output=include_output)
-            if include_output:
-                retained_bytes += len(sample["response"].encode("utf-8"))
-                if retained_bytes > MAX_RESPONSE_TEXT_BYTES:
-                    raise RuntimeError("Retained output exceeds 8 MiB. Reduce the workload or omit --include-output.")
-            sample.update(prompt_index=prompt_index, repeat=repeat, warmup=repeat == 0, elapsed_ns=elapsed)
-            results.append(sample)
-    request_budget()
-    measured = [sample["elapsed_ns"] / 1e9 for sample in results if not sample["warmup"]]
-    return {
+    options = {"temperature": temperature, "seed": seed, "num_predict": output_tokens}
+    if context_length is not None:
+        options["num_ctx"] = context_length
+    try:
+        application_version = package_version("local-inference-lab")
+    except PackageNotFoundError:
+        application_version = None
+    report = {
         "schema_version": 1,
-        "created_at": created_at,
+        "application_version": application_version,
+        "protocol_version": "ollama-stream-v1",
+        "created_at": utc_now(),
         "engine": "ollama",
-        "engine_version": version,
+        "engine_version": None,
         "model": model,
-        "model_digest": digest if isinstance(digest, str) and len(digest) <= 128 else None,
-        "quantization": quantization if isinstance(quantization, str) and len(quantization) <= 64 else None,
+        "model_digest": None,
+        "model_identity": "unavailable",
+        "quantization": None,
         "platform": platform.platform(),
+        "hardware": {
+            "machine": platform.machine(),
+            "processor": processor_name(),
+            "logical_cpus": os.cpu_count(),
+        },
+        "preset": preset,
         "prompt_sha256": prompt_hash,
         "prompt_count": len(prompts),
         "repeats": repeats,
@@ -109,13 +115,107 @@ def run(
         "preflight_available_ram_bytes": memory,
         "request_timeout_seconds": request_timeout,
         "run_timeout_seconds": run_timeout,
-        "includes_output_text": include_output,
-        "median_elapsed_seconds": statistics.median(measured),
-        "samples": results,
         "limits": [
-            "Warm-up runs are excluded from the median.",
-            "Elapsed time is client-observed. Token counts and phase durations come from Ollama.",
-            "First-token time, cold-start status, and hardware power are not measured.",
+            "Warm-up trials are excluded from summaries. Later trials use the same prompts and may reuse cached work.",
+            "First output is the first nonempty streamed text frame, not a verified token boundary.",
+            "Phase rates use Ollama counters and durations. Prompt caching can affect the counters.",
+            "Cold-start state, effective context and device placement are unverified. Hardware power is unavailable.",
             "Available RAM is a host snapshot. It does not establish model fit.",
         ],
     }
+    run_id = history.start(report) if history is not None else None
+    stop = cancel if cancel is not None else Event()
+    lease = history.monitor(run_id, stop) if history is not None else nullcontext()
+    deadline = time.monotonic() + run_timeout
+
+    def budget() -> float:
+        if stop.is_set():
+            raise RunCancelled("Experiment cancelled")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError("Experiment reached its time limit")
+        return min(request_timeout, remaining)
+
+    def model_entry() -> dict:
+        entries = installed_models(request("/api/tags", timeout=budget(), cancel=stop))
+        if model not in entries:
+            raise ValueError("Model is not installed locally or is marked as remote")
+        return entries[model]
+
+    samples = []
+    retained_bytes = 0
+    status, error = "complete", None
+    try:
+        with lease:
+            metadata = model_entry()
+            version = _metadata_text(request("/api/version", timeout=budget(), cancel=stop).get("version"), 128)
+            if version is None:
+                raise RuntimeError("Local Ollama returned an invalid version")
+            digest = _metadata_text(metadata.get("digest"), 128)
+            details = metadata.get("details")
+            quantization = details.get("quantization_level") if isinstance(details, dict) else None
+            report.update(model_digest=digest, engine_version=version, quantization=_metadata_text(quantization, 64))
+            if history is not None:
+                history.update(run_id, report)
+
+            for prompt_index, prompt in enumerate(prompts):
+                for repeat in range(repeats + 1):
+                    trial = {"prompt_index": prompt_index, "repeat": repeat, "warmup": repeat == 0}
+                    try:
+                        sample = generate(
+                            {"model": model, "prompt": prompt, "options": options},
+                            timeout=budget(), cancel=stop, include_output=include_output,
+                        )
+                        trial.update(
+                            sample,
+                            status="complete",
+                            prompt_tokens_per_second=phase_rate(sample["prompt_tokens"], sample["prompt_eval_ns"]),
+                            generation_tokens_per_second=phase_rate(sample["output_tokens"], sample["generation_ns"]),
+                        )
+                        if include_output:
+                            retained_bytes += len(trial["response"].encode("utf-8"))
+                            if retained_bytes > MAX_RESPONSE_TEXT_BYTES:
+                                trial.pop("response")
+                                raise RuntimeError("Retained output exceeds 8 MiB. Reduce the workload or omit --include-output.")
+                    except (RuntimeError, KeyboardInterrupt) as exc:
+                        trial.update(
+                            status="cancelled" if isinstance(exc, (RunCancelled, KeyboardInterrupt)) else "failed",
+                            error=str(exc) or "Experiment interrupted.",
+                        )
+                        samples.append(trial)
+                        if history is not None:
+                            history.add_trial(run_id, len(samples), trial)
+                        raise
+                    samples.append(trial)
+                    if history is not None:
+                        history.add_trial(run_id, len(samples), trial)
+
+            if digest is not None:
+                try:
+                    final_digest = _metadata_text(model_entry().get("digest"), 128)
+                except RunCancelled:
+                    raise
+                except RuntimeError:
+                    final_digest = None
+                except ValueError:
+                    final_digest = ""
+                if final_digest == digest:
+                    report["model_identity"] = "matched_at_start_and_end"
+                elif final_digest is not None:
+                    report["model_identity"] = "changed"
+                    raise RuntimeError("Model identity changed during the experiment. Summary withheld.")
+    except (RunCancelled, KeyboardInterrupt):
+        if history is None:
+            raise
+        status, error = "cancelled", "Experiment cancelled. Ollama may still be completing a request."
+    except (ValueError, RuntimeError) as exc:
+        if history is None:
+            raise
+        status, error = "failed", str(exc)
+    if history is not None:
+        history.update(run_id, report)
+        status, error = history.finish(run_id, status, error)
+    return summarize({
+        **report, "run_id": run_id, "status": status, "error": error,
+        "samples": samples, "includes_output_text": include_output,
+    })

@@ -4,7 +4,7 @@
 
 🧪 An open-source local AI discovery, benchmarking and comparison platform for everyone.
 
-The current CLI runs controlled Ollama experiments and exports reports.
+Run controlled Ollama experiments, reopen local history, and export reports.
 
 ![Status](https://img.shields.io/badge/Status-Early%20MVP-3b82f6) ![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab) ![License](https://img.shields.io/badge/License-MIT-22c55e)
 
@@ -43,15 +43,27 @@ Choose `result.csv` or `result.html` for another format. HTML reports open offli
 
 ## Measurement Rules
 
-Runs use temperature 0, seed 0, and a fixed output token limit. The first run of each prompt is warm-up and is excluded from the median. Results store the prompt file SHA-256 hash, platform, runtime version, model digest and quantisation when supplied, settings, and raw samples. Compare only runs with matching workloads and conditions.
+Runs use temperature 0, seed 0, and a fixed output token limit. The first run of each prompt is warm-up and is excluded from successful-trial summaries. Results store the prompt file SHA-256 hash, platform, runtime version, model digest and quantisation when supplied, settings, and raw samples. Compare only runs with matching workloads and conditions.
 
-Elapsed time uses a monotonic client clock. Token counts and phase durations come from Ollama. First-token time, verified cold-start time, hardware power, and accuracy are not measured yet. Nonstreaming responses cannot show first-token time.
+Elapsed time and first streamed output use a monotonic client clock. First output can be reasoning or an answer. A stream frame is not a verified token boundary. Ollama supplies token counts and phase durations for throughput. Verified cold starts, GPU placement, power, and task scoring remain unavailable.
+
+## Presets and History
+
+```sh
+localinferencelab presets
+localinferencelab run --model MODEL --preset quick-check-v1
+localinferencelab history list
+localinferencelab history show RUN_ID
+localinferencelab history export RUN_ID --output result.html
+```
+
+Override preset settings with `--repeats`, `--output-tokens`, `--temperature`, `--seed`, and `--context-length`. Runs share a local SQLite database. Pass `--history-db PATH` before a command to use another database. Closing a run with Ctrl+C, or requesting cancellation from another terminal with `history cancel RUN_ID`, preserves completed trials. Reopen failed or interrupted runs through history. Deletion requires `history delete RUN_ID --yes`.
 
 ## Security
 
 The CLI connects directly to Ollama on `127.0.0.1` and filters models marked as remote. It treats model output as data. Input, requests, and retention have limits. Reports omit prompt and generated text by default. Review metadata before sharing. Exports may include system details and a prompt fingerprint.
 
-See [Security and Privacy](docs/SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Model Catalogue Policy](docs/MODEL-CATALOGUE.md), and [Graphical Setup Plan](docs/GRAPHICAL-SETUP.md).
+See [Security and Privacy](docs/SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Model Catalogue Policy](docs/MODEL-CATALOGUE.md), [Graphical Setup Plan](docs/GRAPHICAL-SETUP.md), and [Windows Validation](docs/WINDOWS-VALIDATION.md).
 
 ## Development
 
@@ -59,7 +71,7 @@ See [Security and Privacy](docs/SECURITY.md), [Architecture](docs/ARCHITECTURE.m
 python -m unittest discover -s tests
 ```
 
-The graphical interface, persistent history, model comparison, and more engine adapters are planned work.
+The graphical interface and model comparison are planned work. Other inference engines remain outside V1.
 
 ## License
 

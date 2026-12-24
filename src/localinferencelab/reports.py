@@ -14,13 +14,18 @@ FORMATS = frozenset({"json", "csv", "html"})
 CSV_FIELDS = (
     "prompt_index", "repeat", "warmup", "elapsed_ns", "prompt_tokens",
     "output_tokens", "load_ns", "prompt_eval_ns", "generation_ns", "done_reason",
+    "status", "error", "first_output_ns", "first_output_kind", "first_answer_ns",
+    "prompt_tokens_per_second", "generation_tokens_per_second",
 )
 HTML_COLUMNS = (
     ("prompt_index", "Prompt"), ("repeat", "Repeat"), ("warmup", "Warm-Up"),
     ("elapsed_ns", "Elapsed (ns)"), ("prompt_tokens", "Input Tokens"),
     ("output_tokens", "Output Tokens"), ("load_ns", "Load (ns)"),
     ("prompt_eval_ns", "Prompt Processing (ns)"), ("generation_ns", "Generation (ns)"),
-    ("done_reason", "Stop Reason"),
+    ("first_output_ns", "First Output (ns)"), ("first_output_kind", "First Output Kind"),
+    ("first_answer_ns", "First Answer (ns)"), ("prompt_tokens_per_second", "Prompt (Tokens/s)"),
+    ("generation_tokens_per_second", "Generation (Tokens/s)"), ("done_reason", "Stop Reason"),
+    ("status", "Status"), ("error", "Error"),
 )
 
 
@@ -52,6 +57,23 @@ def _write_html(report: dict, file: TextIO) -> None:
     notes = "".join(f"<li>{_display(note)}</li>" for note in report["limits"])
     model = _display(report["model"])
     median = report["median_elapsed_seconds"]
+    median_label = "Unavailable" if median is None else f"{median:.3f} s"
+    status = _display(report.get("status", "complete"))
+    conditions = {
+        "Run": report.get("run_id"),
+        "Ollama Version": report.get("engine_version"),
+        "Model Digest": report.get("model_digest"),
+        "Quantisation": report.get("quantization"),
+        "Model Identity": report.get("model_identity"),
+        "Preset": report.get("preset"),
+        "Prompt Fingerprint": report.get("prompt_sha256"),
+        "Platform": report.get("platform"),
+        "Requested Settings": report.get("generation_options"),
+        "Successful Measured Trials": report.get("successful_measured_trials"),
+        "Failed Trials": report.get("failed_trials"),
+    }
+    details = "".join(f"<dt>{key}</dt><dd>{_display(value)}</dd>" for key, value in conditions.items())
+    error = f"<p>{_display(report['error'])}</p>" if report.get("error") else ""
     file.write(f"""<!doctype html>
 <html lang="en">
 <head>
@@ -73,7 +95,10 @@ def _write_html(report: dict, file: TextIO) -> None:
   <main>
     <h1>LocalInferenceLab Report</h1>
     <p>Model: {model}</p>
-    <p>Median Elapsed Time: {median:.3f} s</p>
+    <p>Run Status: {status}</p>
+    {error}
+    <p>Median Elapsed Time: {median_label}</p>
+    <details><summary>Run Conditions</summary><dl>{details}</dl></details>
     <h2>Measurement Limits</h2>
     <ul>{notes}</ul>
     <h2>Samples</h2>

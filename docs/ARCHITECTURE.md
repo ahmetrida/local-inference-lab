@@ -2,22 +2,32 @@
 
 ## Current Flow
 
-The CLI checks the report destination and validates prompt input. The core checks the time and memory budget, resolves a local model and runtime version, runs one warm-up and measured repeats per prompt, then returns a versioned result record. The export is published only after a successful run and report write.
+The CLI validates a preset or custom workload and checks resource limits. The shared runner resolves the model and Ollama version, streams each trial, and persists outcomes. One experiment runs at a time per history database. The runner and history services are available to a future graphical interface.
 
 | Module | Responsibility |
 | --- | --- |
-| `cli` | Commands, options, output policy, and actionable failures. |
+| `cli` | Command options, workload choice, history actions, export policy, and actionable failures. |
 | `preflight` | Bounded prompt reads, destination checks, disk reserve, and available RAM detection. |
-| `ollama` | Fixed loopback operations and validation of model and response records. |
-| `core` | Single-model experiment settings, time and retention budgets, samples, and summary. |
+| `ollama` | Fixed loopback operations, bounded streaming, first output timing, and validation of runtime data. |
+| `core` | Model provenance, experiment budgets, trial state and durable orchestration. |
+| `presets` and `metrics` | Immutable prompt sets with versioned IDs and fingerprints. Summaries and backend throughput. |
+| `history` | Versioned SQLite records, active job lease, cancellation requests, recovery and deletion. |
 | `reports` | JSON, CSV, and standalone HTML publication. |
 
 ## Measurement and Compatibility
 
-The median uses successful measured client elapsed times only. Warm-up samples stay visible. Ollama phase durations come from the engine and stay separate from client time. Missing metrics stay missing. The nonstreaming runner cannot measure first-output timing or preserve partial runs. The preflight RAM snapshot measures available host memory on Windows and Linux when supported. It does not estimate VRAM, model footprint, or fit. macOS memory preflight is unavailable. Real Windows and macOS validation is pending.
+A monotonic client clock measures from the start of each request to frame observation. First output may be reasoning text or an answer. First answer has its own timestamp. Client frame timestamps include transport and parsing boundaries and do not establish individual token timing. Backend rates divide each phase's token count by its positive duration. Cache reuse can affect those counters.
 
-The existing CLI commands, defaults for repeats and output tokens, and report metric units are retained. JSON schema version 1 gains optional provenance fields. Read absent fields in prototype files as unavailable. The per-sample `response` field now requires explicit JSON export opt-in. CSV column names are unchanged. File overwrite now requires explicit opt-in.
+The median and range use successful measured trials. IQR appears with at least five successful measured samples. Warm-ups and failed trials remain visible. The runner stops on the first failed trial or cancellation. Timeout and cancellation can leave the daemon doing work briefly. Residency, cold starts, hardware sensors, and effective generation settings are unavailable. Record requested settings and the local host RAM snapshot on supported systems. A digest mismatch at the final check invalidates the aggregate. Matching start and end digests do not prove immutability between checks.
 
-## Phase 2 Boundary
+Existing `models` and `run --prompts` syntax works. JSON report schema version 1 gains optional fields. Read missing Phase 1 fields as unavailable. CSV appends columns after the original columns. No importer is needed for the Phase 1 prototype because it never wrote a SQLite database.
 
-The next approved phase would introduce streaming timing, versioned presets, partial-run records, and SQLite history. Keep runtime calls, experiment rules, persistence, and reporting behind separate boundaries. [Graphical Setup](GRAPHICAL-SETUP.md) defines the later launcher lifecycle and frontend design gate.
+## Jobs and History
+
+SQLite stores run metadata and each completed or failed trial in short transactions. A heartbeat renews the active lease while requests run. On history activity, a lease older than 45 seconds is marked Interrupted. Existing trials remain visible. The one-job guard applies to users of the same database. Separate databases and apps can still contend for Ollama. The timeout bounds client waiting, not daemon compute.
+
+History never stores raw prompts or generated text in this phase. Output opt-in applies to the immediate JSON export only.
+
+## Phase 3 Boundary
+
+The next approved phase would connect the same services to the app shell and comparison workflow. [Graphical Setup](GRAPHICAL-SETUP.md) defines the later launcher lifecycle and frontend design approval gate.

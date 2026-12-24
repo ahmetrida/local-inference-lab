@@ -33,21 +33,21 @@ class CoreTests(unittest.TestCase):
                 load_prompts(Path(folder))
 
     @patch("localinferencelab.core.available_ram_bytes", return_value=None)
+    @patch("localinferencelab.core.generate")
     @patch("localinferencelab.core.request")
-    def test_warmup_excluded_and_output_omitted_by_default(self, mock_request, _memory):
-        mock_request.side_effect = [
-            {"models": [{"name": "safe", "digest": "fixture-digest"}]},
-            {"version": "fixture-version"},
-            {"done": True, "response": "warm-up", "eval_count": 4},
-            {"done": True, "response": "measured", "eval_count": 4},
-        ]
-        with patch("localinferencelab.core.time.perf_counter_ns", side_effect=[0, 999, 1000, 1100]):
-            report = run("safe", ["hi"], "hash", 1, 8)
+    def test_warmup_excluded_and_output_omitted_by_default(self, mock_request, generate, _memory):
+        model_list = {"models": [{"name": "safe", "digest": "fixture-digest"}]}
+        mock_request.side_effect = [model_list, {"version": "fixture-version"}, model_list]
+        sample = {"prompt_tokens": 2, "prompt_eval_ns": 2, "output_tokens": 4, "generation_ns": 4}
+        generate.side_effect = [{**sample, "elapsed_ns": 999}, {**sample, "elapsed_ns": 100}]
+        report = run("safe", ["hi"], "hash", 1, 8)
         self.assertTrue(report["samples"][0]["warmup"])
         self.assertFalse(report["samples"][1]["warmup"])
         self.assertEqual(report["median_elapsed_seconds"], 100 / 1e9)
+        self.assertEqual(report["model_identity"], "matched_at_start_and_end")
         self.assertEqual(report["model_digest"], "fixture-digest")
         self.assertEqual(report["engine_version"], "fixture-version")
+        self.assertFalse(generate.call_args.kwargs["include_output"])
         self.assertNotIn("response", report["samples"][1])
 
     @patch("localinferencelab.core.request")
