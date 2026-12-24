@@ -1,0 +1,21 @@
+LocalInferenceLab for Windows x64
+
+1. Extract the entire ZIP into a local folder.
+2. Double-click Launch LocalInferenceLab.exe.
+3. If prompted, install Python 3.11 or newer with Tcl/Tk, then reopen the launcher.
+4. Confirm dependency installation. First setup needs internet access.
+5. In the browser, open Guided Setup. Install and start Ollama if prompted.
+6. Open Finder, download a reviewed model, and run Quick Check.
+
+Recovery
+
+- Missing or damaged files: extract the entire ZIP into a new folder.
+- Dependency installation failed: check internet access and any organisation restrictions,
+  then choose Open Workspace to retry. Do not remove benchmark history.
+- Local workspace did not start: close another process using port 8765, or stop an
+  existing LILab workspace from its launcher. Then retry.
+- Ollama is unavailable: start it from the Windows Start menu and click Check Again.
+- After setup, installed models, history, and exports work without catalogue access.
+
+See docs/GRAPHICAL-SETUP.md for full instructions. The launcher is unsigned during
+development. Use a trusted project build and follow Windows and organisation policy.

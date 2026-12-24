@@ -1,14 +1,21 @@
 # Graphical Setup and App Lifecycle
 
-This defines the later GUI acceptance path. Phase 1 remains a CLI release milestone. Present screen designs covering setup, main navigation, Finder, Lab, results, compare, history, settings, and recovery for approval before major frontend work.
+## Windows x64 Launcher
 
-| State | Windows V1 Flow |
-| --- | --- |
-| First Launch | Double-click a launcher in the release folder. Check prerequisites and show status in a window. If Python or Ollama is missing, open the official graphical installer on request. Recheck after installation. |
-| Dependencies | Install app dependencies into an app-owned environment from pinned release requirements. Explain any first-time download and ask before starting it. Show progress and retry. Run offline after setup. |
-| Startup | Start or reuse a healthy local LILab instance and open the browser to the exact loopback URL. If Ollama is stopped, offer to open the installed app and recheck. A second launch opens the existing session. |
-| In Use | Show live job state. Closing the browser tab leaves the job and server running. An explicit Quit action remains easy to find. |
-| Shutdown | If work is active, offer to keep running or request cancellation and quit. Persist completed trials and the final status before closing the server. Leave Ollama running for other applications. |
-| Recovery | Detect a stale LILab instance and reopen the latest saved state. Mark abandoned jobs Interrupted. Offer Retry or View Diagnostics for startup failures. Redact prompt and output text from diagnostics. |
+1. Download the `lilab-windows-x64` ZIP from the passing Windows launcher workflow or the review bundle. Extract the whole ZIP into a local folder.
+2. Double-click **Launch LocalInferenceLab.exe**. If Python is missing, the launcher can open the official installer page. Install Python 3.11 or newer with Tcl/Tk, then reopen the launcher.
+3. Confirm app dependency installation on first launch. This installs into the current Windows account and requires internet access. The launcher opens the browser when the local service answers its health check.
+4. Open **Guided Setup**. If Ollama is missing, use **Get Ollama**, finish its graphical installer, and start Ollama from Windows. Return to LILab and select **Check Again**.
+5. Open **Model Finder**, choose a purpose, and confirm a model download. When Ollama confirms the reviewed digest, select **Run Quick Check**. Results stay in **History**.
+6. After setup and model installation, disconnect external networking and reopen LILab. Run an installed model, compare or reopen results, and export. No downloaded fonts or catalogue requests are required for those actions.
 
-A Windows-native bootstrap must work before Python is present. Prototype the installer handoff, dependency recovery, and single-instance behavior before locking in its implementation. Test from a clean Windows profile without terminal entry. The launcher stays separate from the Python runtime services, so supported macOS and Linux launch paths can reuse the app.
+The bundle contains the native launcher and app source. It does not contain Python, Ollama, or model weights. The launcher is unsigned during development. Use the bundle from the project or the checked build. Follow Windows and organisation policy if Windows blocks an unsigned executable.
+
+## Startup, Shutdown, Recovery
+
+- The launcher uses a per-user runtime. Reopening reuses a healthy service on `127.0.0.1:8765`. It does not attach to an unrelated server that fails the health check. A port conflict produces a startup error.
+- Closing the browser tab leaves the local service running. **Stop Workspace** stops a service started by this launcher when no task is active. Cancel an active task in the browser or wait for it, then stop the service.
+- Reopening recovers saved experiments through SQLite. Interrupted downloads remain visible in Finder. Ollama may retain layers for a later retry.
+- Model downloads need network access and may resume within Ollama. Cancel closes the workspace request. The UI does not claim Ollama stopped all work or deleted downloaded layers.
+
+See [Windows Validation](WINDOWS-VALIDATION.md) for the physical GPU and disconnected-network tests. The hosted launcher smoke verifies the Windows executable entry point and Win32 dependencies. It does not replace a clean-profile first-launch test.

@@ -1,6 +1,6 @@
 # LocalInferenceLab V1 — Product and Engineering Plan
 
-Status: Phase 2 accepted at `54f864e`. The final Petrol Teal design was approved and the Phase 3 loopback workspace uses the shared benchmark services. Windows and offline isolation checks remain pending. Reference platform: Windows 11, Core i5-14600K, 32 GB RAM, RTX 3060 12 GB.
+Historical planning record for V1. For supported workflows, use the [current documentation](../INDEX.md).
 
 ## 1. Current Implementation
 
@@ -104,7 +104,7 @@ Predefine prompt order, output limits, warm-up policy and run categories. Pair c
 4. **Build Model Finder and Guided Setup.** Add probes, catalogue and fit rules, pull lifecycle, deep links into Lab, and launch flow. Gate on a terminal-free Windows walkthrough, real pull and interruption behavior, then offline reuse.
 5. **Validate and Prepare V1.** Add task scoring and telemetry refinements, verify comparisons and exports, complete security and usability checks, then update README and support matrix with evidence.
 
-Each checkpoint records the changed behavior, targeted test results, and remaining risks. Keep commits optional and use semantic messages only when needed.
+The validation records document changes, test results, and outstanding risks.
 
 ## 8. Measurable Acceptance Criteria
 
@@ -125,22 +125,13 @@ Use existing `unittest` and the current CI matrix as the base. Add specific test
 
 Capacity and privacy validation: test large permitted prompt sets and partial jobs, check resource limits, measure sampler impact, review shareable exports for unnecessary identifiers, and verify that online activity is limited to explicit setup, pull, or refresh. Use the existing Codifier pattern of a quick start, offline reports, actionable errors and an explicit support page.
 
-## Repository Presentation
+## Development Checkpoints
 
-README headline: **LocalInferenceLab - Find the right AI model for your machine.**
+The prototype was recorded at `e718557`. Phase 1 hardened local execution. Phase 2 added persistent trial history and verified the runner against a real Linux CPU service. Phase 3 added the browser workspace and recovered partial runs after interruption. Phase 4 extended the workflow with guided setup, model downloads, and a Windows launcher. Windows device and disconnected-network verification remain separate release checks.
 
-Repository description: **An open-source local AI discovery, benchmarking and comparison platform for everyone.**
+## Related Records
 
-Licence: MIT. Category in project copy: AI/ML · Developer Tools · Benchmarking. Suggested GitHub topics: `local-ai`, `ollama`, `llm-benchmarking`, `model-discovery`, `model-evaluation`, `reproducible-research`, `developer-tools`, `python`. Use initial capitalisation for headings and links. Update the README when shipped capabilities can be shown in real screenshots and examples. Do not present proposed features as shipped.
-
-## Approval
-
-The prototype checkpoint is `e718557`. The Phase 1 checkpoint is `2a95075`. Use a meaningful Git commit after each validated phase. Phase 1 documents the approved catalogue, preflight and resource limits, graphical launcher lifecycle, and local data retention and export policy. See the repository docs for these amendments. Present GUI screen designs for approval before major frontend work. Phase 2 passed 25 tests and a separate-process CLI fixture. A live Linux CPU Quick Check completed 12 trials with 9 measured samples. Follow the repository Windows validation guide for the pending Windows, RTX, and offline checks. Phase 3 is authorised. Major frontend work requires separate design approval.
-
-
-## Current Work
-
-- [Phase 3 Design and Acceptance Gate](../design/PHASE-3.md)
+- [Browser Design Record](../design/PHASE-3.md)
 - [Benchmark Variability and Open Limits](../validation/BENCHMARK-VARIABILITY.md)
 - [Windows Validation](../WINDOWS-VALIDATION.md)
 - [Product Records Index](../INDEX.md)

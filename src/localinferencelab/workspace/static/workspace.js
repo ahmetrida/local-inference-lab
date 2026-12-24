@@ -49,4 +49,28 @@
     };
     setTimeout(poll, 1500);
   }
+  const download = document.querySelector("[data-download-url]");
+  if (download) {
+    const stage = download.querySelector("[data-download-stage]");
+    const count = download.querySelector("[data-download-count]");
+    const progress = download.querySelector("[data-download-progress]");
+    const pollDownload = async () => {
+      try {
+        const response = await fetch(download.dataset.downloadUrl);
+        if (!response.ok) throw new Error("Status unavailable");
+        const update = await response.json();
+        if (update.state !== "running") { location.reload(); return; }
+        if (update.completed > 0) progress.value = update.completed;
+        stage.textContent = update.stage;
+        const text = update.cancel_requested ? "Cancellation requested." :
+          Math.round(update.completed / 1048576) + " MiB observed of " +
+          Math.round(update.total / 1048576) + " MiB reviewed.";
+        if (count.textContent !== text) count.textContent = text;
+      } catch {
+        count.textContent = "Download status temporarily unavailable. Retrying.";
+      }
+      setTimeout(pollDownload, 1500);
+    };
+    setTimeout(pollDownload, 1500);
+  }
 })();

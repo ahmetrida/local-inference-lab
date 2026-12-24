@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Guided Setup{% endblock %}
+{% block content %}
+<div class="screen-head"><div><p class="kicker">Local Workspace</p><h1>Guided Setup</h1><p class="sub">Check this machine and connect a local model.</p></div></div>
+<div class="grid">
+<section class="panel pad"><div class="section-head"><div><h2>Ollama Connection</h2><p class="small soft">Benchmarks run through the local Ollama app.</p></div></div>
+{% if unavailable %}<p class="notice" role="status">{{ unavailable }}</p><div class="actions"><a class="btn primary" href="https://ollama.com/download{{ '/windows' if machine.os == 'Windows' else '' }}" target="_blank" rel="noreferrer">Get Ollama{{ icon('arrow') }}</a><a class="btn" href="{{ url_for('setup') }}">Check Again</a></div><p class="small soft space-top">Install or open Ollama from the Start menu, then return here. Installation and the first model download need internet access.</p>
+{% else %}<p class="chip good"><i class="dot"></i>Connected</p><p class="small soft">{{ installed|length }} installed models detected.</p><div class="actions"><a class="btn primary" href="{{ url_for('finder') }}">{{ icon('search') }}Find a Model</a></div>{% endif %}
+</section>
+<section class="panel pad"><div class="section-head"><div><h2>Detected Hardware</h2><p class="small soft">Snapshot of this machine</p></div></div>
+<div class="list-row"><span>CPU</span><strong>{{ machine.cpu or machine.machine or "Unavailable" }}</strong></div>
+<div class="list-row"><span>System Memory</span><strong>{{ machine.ram_total|storage_size }}</strong></div>
+{% for gpu in machine.gpus %}<div class="list-row"><span>{{ gpu.name }}</span><strong>{{ gpu.total|storage_size }} VRAM</strong></div>{% else %}<div class="list-row"><span>GPU Memory</span><strong>Unavailable</strong></div>{% endfor %}
+<p class="small soft">A missing GPU reading can mean the sensor or driver is unavailable.</p></section>
+</div>
+{% endblock %}

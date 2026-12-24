@@ -1,6 +1,7 @@
 """Loopback browser workspace built on the shared benchmark and history services."""
 
 from collections import defaultdict
+from datetime import date
 from hashlib import sha256
 from io import StringIO
 from pathlib import Path
@@ -8,17 +9,21 @@ import re
 from secrets import compare_digest, token_urlsafe
 import sqlite3
 from statistics import median
+from threading import Lock
 
 from flask import Flask, Response, abort, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.exceptions import SecurityError
 
+from ..catalogue import MODELS, PURPOSES, REVIEWED, recommendations
 from ..comparison import compare_runs
 from ..core import models
+from ..hardware import machine_snapshot, size_label
 from ..history import History
 from ..metrics import summarize
 from ..preflight import MAX_PROMPT_FILE_BYTES, check_export_space, parse_prompt_input
 from ..presets import PRESETS
 from ..reports import FORMATS, write_report
+from .downloads import Downloads
 from .jobs import Jobs
 
 LOOPBACK = "127.0.0.1"
@@ -87,6 +92,9 @@ def create_app(database: Path, port: int = 8765) -> Flask:
     )
     history = History(database)
     jobs = Jobs(history)
+    downloads = Downloads(database)
+    task_lock = Lock()
+    app.jinja_env.filters["storage_size"] = size_label
 
     def saved_run(run_id: str) -> dict:
         if not RUN_ID.fullmatch(run_id):
@@ -103,7 +111,8 @@ def create_app(database: Path, port: int = 8765) -> Flask:
             return [], "Ollama is unavailable. Start the local Ollama app and refresh."
 
     def page(screen: str, **data):
-        return render_template(screen + ".html", screen=screen, active_job=jobs.current(), **data)
+        return render_template(screen + ".html", screen=screen, active_job=jobs.current(),
+                               active_download=downloads.current(), **data)
 
     @app.before_request
     def verify_browser():
@@ -134,6 +143,15 @@ def create_app(database: Path, port: int = 8765) -> Flask:
             return session["csrf"]
         return {"csrf": csrf}
 
+    @app.get("/launch-health")
+    def launch_health():
+        return jsonify(app="LocalInferenceLab", busy=bool(jobs.current() or downloads.current()))
+
+    @app.get("/setup")
+    def setup():
+        installed, unavailable = availability()
+        return page("setup", installed=installed, unavailable=unavailable, machine=machine_snapshot())
+
     @app.get("/")
     def overview():
         installed, unavailable = availability()
@@ -142,7 +160,56 @@ def create_app(database: Path, port: int = 8765) -> Flask:
     @app.get("/finder")
     def finder():
         installed, unavailable = availability()
-        return page("finder", installed=installed, unavailable=unavailable)
+        purpose = request.args.get("purpose", "everyday")
+        if purpose not in PURPOSES:
+            purpose = "everyday"
+        return page(
+            "finder", installed=installed, unavailable=unavailable, purpose=purpose, purposes=PURPOSES,
+            recommendations=recommendations(purpose, machine_snapshot()), reviewed=REVIEWED,
+            stale=(date.today() - REVIEWED).days >= 30, last_download=downloads.recent(),
+        )
+
+    @app.post("/downloads")
+    def start_download():
+        model = MODELS.get(request.form.get("model", ""))
+        if model is None or request.form.get("confirm") != "yes":
+            abort(400)
+        installed, unavailable = availability()
+        if unavailable:
+            return page("error", title="Ollama Unavailable", message=unavailable), 503
+        if model.tag in installed:
+            return redirect(url_for("lab", model=model.tag), code=303)
+        try:
+            with task_lock:
+                if jobs.current():
+                    raise ValueError("Wait for the benchmark to finish before downloading.")
+                key = downloads.start(model)
+        except (ValueError, RuntimeError) as exc:
+            return page("error", title="Download Unavailable", message=str(exc)), 409
+        return redirect(url_for("download_page", key=key), code=303)
+
+    @app.get("/downloads/<key>")
+    def download_page(key):
+        state = downloads.state(key)
+        if state is None:
+            abort(404)
+        return page("download", download=state)
+
+    @app.get("/downloads/<key>/status")
+    def download_status(key):
+        state = downloads.state(key)
+        if state is None:
+            abort(404)
+        return jsonify(stage=state["stage"], state=state["state"], completed=state["completed"],
+                       total=state["total"], cancel_requested=bool(state["cancel_requested"]))
+
+    @app.post("/downloads/<key>/cancel")
+    def cancel_download(key):
+        try:
+            downloads.cancel(key)
+        except ValueError:
+            pass
+        return redirect(url_for("download_page", key=key), code=303)
 
     @app.get("/lab")
     def lab():
@@ -159,7 +226,11 @@ def create_app(database: Path, port: int = 8765) -> Flask:
                 raise ValueError("A workspace run is already active.")
             settings = _settings()
             check_export_space(database, len(settings["prompts"]) * (settings["repeats"] + 1), include_output=False)
-            return redirect(url_for("job", key=jobs.start(**settings)), code=303)
+            with task_lock:
+                if downloads.current():
+                    raise ValueError("Wait for the model download to finish before benchmarking.")
+                key = jobs.start(**settings)
+            return redirect(url_for("job", key=key), code=303)
         except (ValueError, RuntimeError) as exc:
             installed, unavailable = availability()
             return page("lab", installed=installed, unavailable=unavailable,
@@ -258,7 +329,7 @@ def create_app(database: Path, port: int = 8765) -> Flask:
             404: "This page or saved run is unavailable.", 413: "The request exceeds the prompt upload limit.",
             503: "The history database is temporarily unavailable.",
         }
-        return render_template("error.html", screen="error", active_job=None, title="Request Unavailable",
+        return render_template("error.html", screen="error", active_job=None, active_download=None, title="Request Unavailable",
                                message=messages[code]), code
 
     return app

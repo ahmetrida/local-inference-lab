@@ -13,7 +13,7 @@ DEFAULT_REQUEST_TIMEOUT = 300
 MAX_METADATA_BYTES = 8 * 1024 * 1024
 MAX_GENERATION_BYTES = 8 * 1024 * 1024
 MAX_FRAME_BYTES = 256 * 1024
-ROUTES = {"/api/tags": "GET", "/api/version": "GET", "/api/generate": "POST"}
+ROUTES = {"/api/tags": "GET", "/api/version": "GET", "/api/generate": "POST", "/api/pull": "POST"}
 
 
 class RunCancelled(RuntimeError):
@@ -197,3 +197,42 @@ def generate(payload: dict, *, timeout: float, cancel=None, include_output: bool
     if sample is None:
         raise RuntimeError("Local Ollama ended the generation stream before a final frame. Check that Ollama is running and retry.")
     return sample
+
+
+def pull_model(tag: str, *, cancel, progress, maximum_bytes: int) -> None:
+    """Consume bounded Ollama pull frames and aggregate observed layer progress."""
+    layers: dict[str, tuple[int, int]] = {}
+    received = 0
+    succeeded = False
+    with _response("/api/pull", {"model": tag, "stream": True}, 1800, cancel) as response:
+        while line := response.readline(MAX_FRAME_BYTES + 1):
+            received += len(line)
+            if len(line) > MAX_FRAME_BYTES or received > MAX_METADATA_BYTES:
+                raise RuntimeError("The download returned too many progress events.")
+            if not line.strip():
+                continue
+            frame = _decode(line)
+            status = frame.get("status")
+            if not isinstance(status, str):
+                raise RuntimeError("Ollama returned an invalid download status.")
+            digest = frame.get("digest")
+            total, completed = frame.get("total"), frame.get("completed")
+            if (
+                isinstance(digest, str) and len(digest) == 71 and digest.startswith("sha256:")
+                and type(total) is int and 0 < total <= maximum_bytes
+                and type(completed) is int and 0 <= completed <= total
+            ):
+                if digest not in layers and len(layers) >= 32:
+                    raise RuntimeError("The download returned too many layer records.")
+                layers[digest] = (completed, total)
+            bytes_seen = sum(record[0] for record in layers.values())
+            if bytes_seen > maximum_bytes:
+                raise RuntimeError("Progress exceeded the reviewed download size.")
+            if status == "success":
+                succeeded = True
+                break
+            stage = {"pulling manifest": "Preparing Download", "verifying sha256 digest": "Verifying Layers",
+                     "writing manifest": "Registering Local Model"}.get(status, "Downloading Layers")
+            progress(stage, bytes_seen)
+    if not succeeded:
+        raise RuntimeError("Ollama ended the download before confirming success. Check the runtime and retry.")

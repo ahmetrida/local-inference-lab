@@ -3,7 +3,7 @@
 {% block content %}
 <section class="panel hero">
   <div><p class="kicker">Local Workspace</p><h1>Find the right model.</h1><p class="sub">Choose an installed model and see how it runs on this machine.</p>
-  <div class="actions"><a class="btn primary" href="{{ url_for('finder') }}">{{ icon('search') }}Find a Model</a><a class="btn ghost" href="{{ url_for('lab') }}">Start Benchmark{{ icon('arrow') }}</a></div></div>
+  <div class="actions"><a class="btn primary" href="{{ url_for('setup' if unavailable else 'finder') }}">{{ icon('search') }}{{ "Set Up Ollama" if unavailable else "Find a Model" }}</a><a class="btn ghost" href="{{ url_for('lab') }}">Start Benchmark{{ icon('arrow') }}</a></div></div>
   <div class="hero-scene" aria-hidden="true"><svg viewBox="0 0 220 150"><rect class="soft-fill" x="53" y="21" width="116" height="108" rx="14"/><rect class="subtle" x="41" y="10" width="139" height="130" rx="21"/><path class="subtle" d="M8 47h32m140 0h31M8 103h32m140 0h31M41 75H21m159 0h20"/><path d="m110 42 32 17-32 17-32-17zM78 71l32 17 32-17m-64 13 32 17 32-17"/></svg></div>
 </section>
 <div class="grid space-top">
@@ -11,7 +11,7 @@
     {% for item in runs %}<div class="list-row"><div class="cell-main"><span class="iconbox">{{ icon('lab') }}</span><div><h3>{{ item.model }}</h3><p class="soft small">{{ item.status|title }}</p></div></div><a class="btn" href="{{ url_for('run_detail', run_id=item.run_id) }}">Open Run{{ icon('chevron') }}</a></div>
     {% else %}<p class="soft small">No experiments yet.</p>{% endfor %}
   </section>
-  <section class="panel pad"><div class="section-head"><div><h2>System Readiness</h2><p class="soft small">Local runtime and model availability</p></div>{% if not unavailable %}<span class="chip good"><i class="dot"></i>Connected</span>{% endif %}</div>
+  <section class="panel pad"><div class="section-head"><div><h2>System Readiness</h2><p class="soft small">Local runtime and model availability</p><a href="{{ url_for('setup') }}" class="muted-link">View Setup</a></div>{% if not unavailable %}<span class="chip good"><i class="dot"></i>Connected</span>{% endif %}</div>
     <div class="list-row"><div class="cell-main"><span class="iconbox smallbox">{{ icon('model') }}</span><div><h3>Ollama</h3><p class="soft small">{{ unavailable or (installed|length|string + " installed models") }}</p></div></div></div>
   </section>
 </div>

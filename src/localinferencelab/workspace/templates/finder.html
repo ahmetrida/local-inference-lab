@@ -1,11 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Model Finder{% endblock %}
 {% block content %}
-<div class="screen-head"><div><p class="kicker">Discover</p><h1>Model Finder</h1><p class="sub">Choose an installed Ollama model to benchmark.</p></div></div>
-<div class="info-strip"><div class="cell-main">{{ icon('info') }}<div><strong>Installed models</strong><p class="small soft">Catalogue recommendations and downloads will arrive in a later phase.</p></div></div></div>
-<div class="section-head space-top"><h2>Local Models</h2><span class="small soft">{{ installed|length }} Models</span></div>
+<div class="screen-head"><div><p class="kicker">Discover</p><h1>Model Finder</h1><p class="sub">Choose a purpose to see which local models may fit this machine.</p></div><a class="btn" href="{{ url_for('setup') }}">View Setup</a></div>
+{% if unavailable %}<p class="notice" role="status">{{ unavailable }} <a href="{{ url_for('setup') }}">Open Guided Setup</a></p>{% endif %}
+{% if last_download %}<div class="list-row small"><span>{{ last_download.model }} · {{ last_download.stage }}</span><a href="{{ url_for('download_page', key=last_download.id) }}">View Latest Download</a></div>{% endif %}
+<div class="collection space-top"><h2>What will the model help with?</h2><div class="pills" aria-label="Model Purpose">
+{% for key, label in purposes.items() %}<a class="btn{% if key == purpose %} primary{% endif %}" href="{{ url_for('finder', purpose=key) }}"{% if key == purpose %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+</div></div>
+<div class="info-strip"><div class="cell-main">{{ icon('info') }}<div><strong>Hardware fit is estimated</strong><p class="small soft">Estimates assume short context. Speed and quality are unknown until measured.</p></div></div><span class="small soft">Reviewed {{ reviewed }}{% if stale %} · Review Due{% endif %}</span></div>
+<div class="section-head space-top"><h2>Suggested Fits</h2></div>
 <div class="panel finder-list">
-{% for model in installed %}<div class="finder-row"><div class="cell-main"><span class="iconbox">{{ icon('model') }}</span><div><h3>{{ model }}</h3><p class="small soft">Installed in Ollama</p></div></div><p class="small soft">Run a preset to measure performance on this machine.</p><a class="btn primary" href="{{ url_for('lab', model=model) }}">{{ icon('play') }}Quick Check</a></div>
-{% else %}<div class="pad"><p class="small soft">{{ unavailable or "No local models are installed. Install a model in Ollama, then refresh." }}</p></div>{% endfor %}
+{% for item in recommendations %}{% set model = item.model %}<div class="finder-row">
+<div class="cell-main"><span class="iconbox">{{ icon('model') }}</span><div><h3>{{ model.label }}</h3><p class="small soft">{{ model.tag }} · {{ model.download_bytes|storage_size }} download</p></div></div>
+<div><span class="chip {{ 'good' if item.fit == 'Likely fits' else 'warn' if item.fit == 'Limited headroom' else 'quiet' }}">{{ item.fit }}</span><p class="small soft">{{ item.reason }}</p><details><summary class="small">Fit and Evidence</summary><p class="small soft">{{ model.evidence }} Estimate {{ item.estimate|storage_size }} including runtime allowance. <a href="{{ model.source }}" target="_blank" rel="noreferrer">Ollama Model Page</a></p></details></div>
+{% if model.tag in installed %}<a class="btn primary" href="{{ url_for('lab', model=model.tag) }}">{{ icon('play') }}Quick Check</a>
+{% elif not unavailable %}<details><summary class="small">Download Options</summary><form method="post" action="{{ url_for('start_download') }}">
+<input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="model" value="{{ model.tag }}"><label class="small"><input type="checkbox" class="check" name="confirm" value="yes" required> Download using the internet.</label><div class="actions"><button type="submit" class="btn primary"{{ ' disabled' if active_job or active_download else '' }}>{{ icon('download') }}Download</button></div></form></details>
+{% else %}<span class="small soft">Connect Ollama to Download</span>{% endif %}</div>{% endfor %}
 </div>
+<div class="section-head space-top"><h2>Installed Models</h2><span class="small soft">{{ installed|length }} Models</span></div>
+<div class="panel pad">{% for model in installed %}<div class="list-row"><strong>{{ model }}</strong><a class="btn" href="{{ url_for('lab', model=model) }}">Quick Check</a></div>{% else %}<p class="small soft">{{ unavailable or "No local models are installed yet." }}</p>{% endfor %}</div>
 {% endblock %}

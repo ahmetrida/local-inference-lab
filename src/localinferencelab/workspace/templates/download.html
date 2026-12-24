@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Model Download{% endblock %}
+{% block content %}
+<div class="screen-head"><div><p class="kicker">Model Finder</p><h1>Model Download</h1><p class="sub">{{ download.model }}</p></div><a class="btn" href="{{ url_for('finder') }}">Return to Finder</a></div>
+<section class="panel pad"{% if download.state == 'running' %} data-download-url="{{ url_for('download_status', key=download.id) }}"{% endif %}>
+<h2 data-download-stage>{{ download.stage }}</h2>
+{% if download.state == 'running' %}<progress data-download-progress aria-label="Observed Download Progress" max="{{ download.total }}"{% if download.completed %} value="{{ download.completed }}"{% endif %}></progress>
+<p class="small soft" role="status" data-download-count>{{ download.completed|storage_size }} observed · {{ download.total|storage_size }} reviewed size.</p>
+<form class="actions" method="post" action="{{ url_for('cancel_download', key=download.id) }}"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="btn" type="submit"{{ ' disabled' if download.cancel_requested else '' }}>Request Cancellation</button><a class="muted-link" href="{{ url_for('download_page', key=download.id) }}">Refresh Status</a></form>
+{% elif download.state == 'complete' %}<p class="small soft">Ollama confirmed the reviewed model is installed.</p><div class="actions"><a class="btn primary" href="{{ url_for('lab', model=download.model) }}">{{ icon('play') }}Run Quick Check</a></div>
+{% else %}<p class="small soft" role="status">{{ download.error }}</p><div class="actions"><a class="btn" href="{{ url_for('finder') }}">Check Installed Models</a></div>{% endif %}
+</section>
+{% endblock %}
