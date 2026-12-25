@@ -14,4 +14,4 @@ A second real pull reached observed layer progress. The browser requested cancel
 
 The checked bundle contained an x64 Windows GUI executable, app source and setup instructions. It excluded model weights, databases and private keys. The hosted Windows launcher job checks the native entry point and Win32 dependencies separately.
 
-The Linux download checks ran with network access. The [Windows V1 Checklist](../release/WINDOWS-CHECKLIST.md) covers a clean-profile first launch, actual GPU inference, and offline operation after setup.
+The Linux download checks ran with network access. The [Windows v1.0 Checklist](../release/WINDOWS-CHECKLIST.md) covers a clean-profile first launch, actual GPU inference, and offline operation after setup.

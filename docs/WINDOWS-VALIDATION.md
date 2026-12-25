@@ -1,6 +1,6 @@
 # Windows CLI Diagnostics
 
-Use the [Windows V1 Checklist](release/WINDOWS-CHECKLIST.md) for graphical setup and release validation. These optional CLI checks capture more detail on a Windows x64 computer with an Ollama-supported NVIDIA GPU. Keep exact device and driver details in private lab notes.
+Use the [Windows v1.0 Checklist](release/WINDOWS-CHECKLIST.md) for graphical setup and release validation. These optional CLI checks capture more detail on a Windows x64 computer with an Ollama-supported NVIDIA GPU. Keep exact device and driver details in private lab notes.
 
 ## Setup
 

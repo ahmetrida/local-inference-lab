@@ -21,4 +21,4 @@ Before going offline, install a model, disable [Ollama Cloud Features](https://d
 - Reopening recovers saved experiments through SQLite. Interrupted downloads remain visible in Finder. Ollama may retain layers for a later retry.
 - Model downloads need network access and may resume within Ollama. Cancel closes the workspace request. The UI does not claim Ollama stopped all work or deleted downloaded layers.
 
-See the [Windows V1 Checklist](release/WINDOWS-CHECKLIST.md) for physical GPU, offline and accessibility checks. The hosted launcher smoke verifies the Windows executable entry point and Win32 dependencies. A separate clean-profile test covers first launch.
+See the [Windows v1.0 Checklist](release/WINDOWS-CHECKLIST.md) for physical GPU, offline and accessibility checks. The hosted launcher smoke verifies the Windows executable entry point and Win32 dependencies. A separate clean-profile test covers first launch.

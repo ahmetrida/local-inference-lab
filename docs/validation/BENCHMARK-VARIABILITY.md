@@ -50,6 +50,6 @@ The slowest trial finished 26.881 s after the fastest. Its reported generation p
 | First output timing | Client sees complete stream frames. Thinking and first answer can arrive separately. | Say First Output or First Answer in the UI. Keep token-level timing unavailable. |
 | Context and sampling | Requested settings are recorded. Runtime verification of effective settings is unavailable. | Surface requested versus observed values as backend data becomes available. |
 | Cloud variability | Tail event retained. CPU quota, clock, contention and thermal data were unavailable. | Collect telemetry during repeat tests. Keep causes unconfirmed. |
-| Sensors and energy | Host RAM at preflight only. GPU memory, thermal sampling and reliable energy are unavailable in the runner. | Add independently validated sensors. V1 excludes power and energy estimates. |
+| Sensors and energy | Host RAM at preflight only. GPU memory, thermal sampling and reliable energy are unavailable in the runner. | Add independently validated sensors. v1.0 excludes power and energy estimates. |
 | Model identity | Start and end match where digest is available. State between checks is unknown. | Invalidate on detectable drift and show the evidence scope in comparisons. |
 | Workload-level pooling | An aggregate can mix output lengths and prompt classes. | Show per-prompt results first and make all aggregate scopes explicit. |

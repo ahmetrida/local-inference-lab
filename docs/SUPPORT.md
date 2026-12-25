@@ -11,4 +11,4 @@
 
 A concurrent process can change available memory, runtime residency, or device load. Unloaded-model timings leave the OS file cache in place. Ollama allocation snapshots cannot establish placement for every trial. Power measurements and vendor-independent GPU sensing are unavailable. Exact Check V1 measures only its fixed prompts.
 
-Use the [Windows V1 Checklist](release/WINDOWS-CHECKLIST.md) for the open device checks. Keep identifiable device and account data out of public reports.
+Use the [Windows v1.0 Checklist](release/WINDOWS-CHECKLIST.md) for the open device checks. Keep identifiable device and account data out of public reports.

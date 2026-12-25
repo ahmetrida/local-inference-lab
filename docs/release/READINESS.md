@@ -1,6 +1,6 @@
-# V1 Release Candidate Readiness
+# v1.0 Release Candidate Readiness
 
-The V1 candidate is available for testing. Physical Windows validation is pending.
+Physical Windows validation is pending for `v1.0.0-rc.1`. Record outcomes in the [Windows Results Form](WINDOWS-RESULTS.md).
 
 ## Passed Checks
 
@@ -14,7 +14,7 @@ The V1 candidate is available for testing. Physical Windows validation is pendin
 
 ## Remaining Release Gates
 
-- Run the full [Windows V1 Checklist](WINDOWS-CHECKLIST.md). It covers clean-profile, terminal-free setup by two first-time testers, real GPU placement, download and benchmark cancellation, recovery, history and report exports with Windows disconnected.
+- Run the full [Windows v1.0 Checklist](WINDOWS-CHECKLIST.md). It covers clean-profile, terminal-free setup by two first-time testers, real GPU placement, download and benchmark cancellation, recovery, history and report exports with Windows disconnected.
 - Complete Windows keyboard, 200% zoom, contrast and Narrator checks in both themes. Save anonymised results and address any blocking defects.
 - Capture repeated Windows measurements under stable conditions. Report trial counts, placement evidence, variance and unavailable observations. Keep exact device details and raw diagnostics private.
 
@@ -22,4 +22,4 @@ The V1 candidate is available for testing. Physical Windows validation is pendin
 
 First output is a client-side stream observation that can include reasoning text. It is a proxy for first-token latency. The unloaded trial clears Ollama residency for the selected model while leaving OS file caches in place. Allocation snapshots are sampled after the run. Continuous device placement, per-trial resource sampling and energy measurements are unavailable. Model Finder estimates memory fit. Exact Check V1 scores its fixed prompts only.
 
-The GUI runs one model per experiment and compares saved runs. Run each variant in a separate experiment. Real macOS inference remains unverified. Windows launcher builds are unsigned during development. Dependency installation and first model download require internet access. See [Security and Privacy](../SECURITY.md) for the local trust boundary and export rules.
+The GUI runs one model per experiment and compares saved runs. Run each variant in a separate experiment. Real macOS inference remains unverified. Windows launcher builds are unsigned during development. Dependency installation and first model download require internet access. Stop an older workspace before opening this candidate because the launcher can reuse a running workspace. See [Security and Privacy](../SECURITY.md) for the local trust boundary and export rules.
