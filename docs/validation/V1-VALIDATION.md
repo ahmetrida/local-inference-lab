@@ -1,4 +1,4 @@
-# V1 Validation Record
+# v1.0 Validation Record
 
 ## Automated Tests
 
@@ -19,4 +19,4 @@ The [Release Candidate Readiness Record](../release/READINESS.md) adds an isolat
 - A disconnected-network run after setup, including local model execution, history, and export.
 - Screen-reader, zoom, and usability validation on Windows.
 
-See [Support](../SUPPORT.md) and the [Windows V1 Checklist](../release/WINDOWS-CHECKLIST.md). Publish anonymised evidence and keep device details, raw exports, and logs in private storage.
+See [Support](../SUPPORT.md) and the [Windows v1.0 Checklist](../release/WINDOWS-CHECKLIST.md). Publish anonymised evidence and keep device details, raw exports, and logs in private storage.

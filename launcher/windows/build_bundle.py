@@ -26,6 +26,7 @@ DOCUMENTATION = (
     "docs/history/DESIGN-STUDY-01.html",
     "docs/release/READINESS.md",
     "docs/release/WINDOWS-CHECKLIST.md",
+    "docs/release/WINDOWS-RESULTS.md",
     "docs/validation/BENCHMARK-VARIABILITY.md",
     "docs/validation/PHASE-4-VALIDATION.md",
     "docs/validation/V1-VALIDATION.md",

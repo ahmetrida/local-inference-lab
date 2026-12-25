@@ -2,6 +2,8 @@
 
 Find local Ollama models, run repeatable benchmarks, and compare saved results. Model Finder estimates memory fit. Benchmark Lab measures latency and throughput on the local machine. Export results as JSON, CSV, or standalone HTML.
 
+The v1.0 release candidate is available for [Windows Validation](docs/release/WINDOWS-CHECKLIST.md).
+
 ## Quick Start
 
 Start with the [Windows Launcher](docs/GRAPHICAL-SETUP.md) on Windows x64. On Linux and macOS, use the [Browser Workspace](docs/WORKSPACE.md) or the CLI. See [Support](docs/SUPPORT.md) for tested platforms. Setup requires Python 3.11 or later, Ollama, and at least one local model. Installed models can run offline after setup.
@@ -57,7 +59,7 @@ Override preset settings with `--repeats`, `--output-tokens`, `--temperature`, `
 
 The CLI connects directly to Ollama on `127.0.0.1` and filters models marked as remote. It treats model output as data. Input, requests, and retention have limits. Exports omit detailed host information and custom prompt fingerprints. Answer text is excluded unless explicitly requested for a private JSON report. Review reports before sharing.
 
-See [Security and Privacy](docs/SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Model Catalogue Policy](docs/MODEL-CATALOGUE.md), and the [Windows V1 Checklist](docs/release/WINDOWS-CHECKLIST.md).
+See [Security and Privacy](docs/SECURITY.md), [Architecture](docs/ARCHITECTURE.md), and [Model Catalogue Policy](docs/MODEL-CATALOGUE.md).
 
 ## Contributing
 
