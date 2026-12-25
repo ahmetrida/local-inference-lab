@@ -1,22 +1,12 @@
-<div align="center">
-
 # LocalInferenceLab - Find the right AI model for your machine.
 
-🧪 An open-source local AI discovery, benchmarking and comparison platform for everyone.
-
-Run controlled Ollama experiments, reopen local history, and export reports.
-
-![Status](https://img.shields.io/badge/Status-Early%20MVP-3b82f6) ![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab) ![License](https://img.shields.io/badge/License-MIT-22c55e)
-
-</div>
-
-## What It Does
-
-LocalInferenceLab runs installed Ollama models against a JSON prompt set. Each prompt gets one warm-up run and measured repeats. Reports contain client-observed elapsed time, Ollama token counts and phase durations, and a measured-run median. Export JSON, CSV, or standalone HTML.
-
-Benchmarking runs locally and needs no paid API or cloud service. Ollama and an installed model are required.
+Find local Ollama models, run repeatable benchmarks, and compare saved results. Model Finder estimates memory fit. Benchmark Lab measures latency and throughput on the local machine. Export results as JSON, CSV, or standalone HTML.
 
 ## Quick Start
+
+Start with the [Windows Launcher](docs/GRAPHICAL-SETUP.md) on Windows x64. On Linux and macOS, use the [Browser Workspace](docs/WORKSPACE.md) or the CLI. See [Support](docs/SUPPORT.md) for tested platforms. Setup requires Python 3.11 or later, Ollama, and at least one local model. Installed models can run offline after setup.
+
+### CLI
 
 Install [Ollama](https://ollama.com/download) and download a model that fits available memory. For offline inference, [disable Ollama cloud features](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features) and restart it. Then install this project:
 
@@ -67,15 +57,15 @@ Override preset settings with `--repeats`, `--output-tokens`, `--temperature`, `
 
 The CLI connects directly to Ollama on `127.0.0.1` and filters models marked as remote. It treats model output as data. Input, requests, and retention have limits. Exports omit detailed host information and custom prompt fingerprints. Answer text is excluded unless explicitly requested for a private JSON report. Review reports before sharing.
 
-See [Security and Privacy](docs/SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Model Catalogue Policy](docs/MODEL-CATALOGUE.md), [Graphical Setup](docs/GRAPHICAL-SETUP.md), and [Windows Validation](docs/WINDOWS-VALIDATION.md).
+See [Security and Privacy](docs/SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Model Catalogue Policy](docs/MODEL-CATALOGUE.md), and the [Windows V1 Checklist](docs/release/WINDOWS-CHECKLIST.md).
 
-## Development
+## Contributing
 
 ```sh
 python -m unittest discover -s tests
 ```
 
-The [Browser Workspace](docs/WORKSPACE.md) is available with the web extra. See [Project Records](docs/INDEX.md) for designs and validation evidence. Other inference engines remain outside V1.
+See the [Contributor Guide](docs/CONTRIBUTING.md) and [Documentation Index](docs/INDEX.md).
 
 ## License
 

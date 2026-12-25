@@ -2,7 +2,7 @@
 
 ## Trust Boundaries
 
-The CLI uses fixed HTTP routes on IPv4 loopback. It ignores environment proxies, rejects redirects and rejects cloud tags and entries with remote metadata. It cannot attest to the daemon's cloud settings or outbound traffic. Configure the daemon for local-only mode before relying on offline inference. Keep it on loopback. Validate the release with an actual daemon and external network blocked. [Ollama Cloud Settings](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
+The CLI uses fixed HTTP routes on IPv4 loopback. It ignores environment proxies, rejects redirects and rejects cloud tags and entries with remote metadata. It cannot attest to the daemon's cloud settings or outbound traffic. Configure the daemon for local-only mode before relying on offline inference. Keep it on loopback. [Ollama Cloud Settings](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
 
 Prompts and responses are untrusted. They never trigger commands, plugins, downloads, or filesystem operations. Prompt injection may change the generated answer. HTML escapes dynamic data and restricts content to inline styles and local markup. CSV quotes formula-like strings with a leading apostrophe. Responses and error bodies are excluded from error messages.
 
@@ -11,7 +11,7 @@ Prompts and responses are untrusted. They never trigger commands, plugins, downl
 - Prompt input must be a regular file. Reads stop at 1 MiB plus one detection byte. A workload accepts up to 100 nonempty prompts of up to 16,000 characters, 20 measured repeats per prompt, and a 2,048 token output cap per request.
 - Metadata and complete generation streams are capped at 8 MiB each. Each stream frame is capped at 256 KiB. Explicitly retained output text is capped at 8 MiB per experiment. The runner rejects malformed or incomplete responses.
 - The request deadline defaults to 300 seconds and accepts 1–600. The experiment deadline defaults to 1,800 seconds and accepts 1–7,200. When either budget expires, the CLI stops waiting. Ollama may still be completing work. Failed and interrupted runs preserve recorded trials in SQLite. Use the run status to distinguish partial records.
-- Preflight rejects available host RAM below 256 MiB where a reliable probe exists. Export preflight reserves disk space for trial data and optional output. These checks are safeguards. Available resources can change once a run starts, and this phase does not establish model fit.
+- Preflight rejects available host RAM below 256 MiB where a reliable probe exists. Export preflight reserves disk space for trial data and optional output. Available resources can change once a run starts. Passing preflight does not guarantee that the model will fit.
 - Reports are written to a temporary file in the destination folder, then published when complete. Existing files require `--overwrite`. Reject output symlinks and paths that identify the input. On POSIX the no-overwrite publication uses filesystem hard-link support. If the destination filesystem lacks it, use a supported local volume. Destination folders must be trusted.
 
 ## Retention, Deletion, and Export

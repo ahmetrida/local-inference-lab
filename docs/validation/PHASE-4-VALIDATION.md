@@ -1,8 +1,8 @@
-# Phase 4 Validation
+# Model Download and Launcher Validation
 
 ## Automated Coverage
 
-The local suite passed 41 tests. Targeted fixtures covered browser recovery and partial-run handling, local hardware fit with missing sensors, a changed manifest, explicit download confirmation, cancellation, persistence after restart, and blocking a browser benchmark during a download. Fixtures do not establish GPU performance or network isolation.
+The test suite passed 41 tests on the build used for this record. Fixtures covered partial runs, missing sensors, changed manifests, download consent, cancellation, recovery, and benchmarks requested during a download.
 
 ## Real Linux Browser and Ollama
 
@@ -14,4 +14,4 @@ A second real pull reached observed layer progress. The browser requested cancel
 
 The checked bundle contained an x64 Windows GUI executable, app source and setup instructions. It excluded model weights, databases and private keys. The hosted Windows launcher job checks the native entry point and Win32 dependencies separately.
 
-A clean-profile first launch, physical Windows GPU inference, and an end-to-end run with external networking disconnected remain release checks. Follow [Graphical Setup](../GRAPHICAL-SETUP.md) and [Windows Validation](../WINDOWS-VALIDATION.md). The Linux checks used a real daemon but did not disconnect the host's network.
+The Linux download checks ran with network access. The [Windows V1 Checklist](../release/WINDOWS-CHECKLIST.md) covers a clean-profile first launch, actual GPU inference, and offline operation after setup.

@@ -1,0 +1,22 @@
+# Contributing
+
+## Set Up the Project
+
+Use Python 3.11 or later. From the repository root, install the app with its browser dependencies and run the test suite.
+
+```sh
+python -m pip install -e ".[web]"
+python -m unittest discover -s tests
+```
+
+The test suite uses local fixtures and needs no model weights. To check a change with real inference, install Ollama and a local model. See [Graphical Setup](GRAPHICAL-SETUP.md) or [Browser Workspace](WORKSPACE.md).
+
+## Report a Problem
+
+Include the affected feature, a short set of steps, and the expected and observed result. Give the app and Ollama versions if known. Share only anonymised examples. Keep raw prompts, answers, logs, local paths and device details private. See [Security and Privacy](SECURITY.md) for private vulnerability reporting.
+
+## Submit a Change
+
+Describe the user-visible change and the checks that ran. Update relevant guides when a command, option, or limit changes. Check the [Architecture](ARCHITECTURE.md) before changing shared CLI and browser behaviour. Review [Model Catalogue Policy](MODEL-CATALOGUE.md) for catalogue changes.
+
+For benchmark changes, record the workload, settings, runtime version, repeat count, and timing units. Separate fixture results from real inference. Report failed and missing trials. Include the tested conditions with any comparison and disclose what the test did not control. See [Benchmark Variability](validation/BENCHMARK-VARIABILITY.md) and the [Windows V1 Checklist](release/WINDOWS-CHECKLIST.md).
